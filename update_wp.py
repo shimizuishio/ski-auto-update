@@ -359,7 +359,7 @@ def resolve_snow_depth(official_val, est_cm):
 
 
 def resolve_lifts(official_val, total_lifts):
-    """リフト運行状況が取得できない場合は総リフト数＋(公式サイト参照)で表示"""
+    """リフト運行状況が取得できない場合は「- / ○基 (公式サイト参照)」で表示"""
     val = (official_val or "").strip()
     is_missing = (
         not val
@@ -369,7 +369,7 @@ def resolve_lifts(official_val, total_lifts):
     )
     if is_missing:
         if total_lifts:
-            return f'全{total_lifts}基<span class="sm-est-tag">(公式サイト参照)</span>'
+            return f'- / {total_lifts}基<span class="sm-est-tag">(公式サイト参照)</span>'
         return "公式サイト参照"
     if total_lifts and "/" not in val:
         m = re.fullmatch(r"(\d+)\s*[本基]?", val)
