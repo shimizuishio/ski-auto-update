@@ -382,7 +382,7 @@ def get_area_style(area):
 
 
 def build_html(results, updated_str):
-    """案A（アルパイン・ブルー）デザインのHTMLを生成"""
+    """案A（アルパイン・ブルー）＋POWDERバッジ＋パウダーフィルター付きHTMLを生成"""
     areas = []
     area_counts = {}
     for r in results:
@@ -404,17 +404,20 @@ def build_html(results, updated_str):
         ".sm-area-btn:hover{background:rgba(255,255,255,.24);}"
         ".sm-area-btn.is-active{background:#fff;color:#0f172a;border-color:#fff;box-shadow:0 2px 8px rgba(15,23,42,.2);}"
         ".sm-area-count{font-size:11px;opacity:.82;margin-left:4px;}"
-        ".sm-controls-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;}"
+        ".sm-controls-row{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;}"
         ".sm-search-input{flex:1;min-width:210px;padding:9px 14px;border:none;border-radius:10px;font-size:14px;background:rgba(255,255,255,.96);color:#0f172a;box-shadow:0 2px 6px rgba(15,23,42,.1);}"
         ".sm-search-input:focus{outline:2px solid #7dd3fc;}"
+        ".sm-check-group{display:flex;flex-wrap:wrap;gap:12px;align-items:center;}"
         ".sm-check-label{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#e0f2fe;cursor:pointer;user-select:none;}"
         ".sm-result-count{font-size:12.5px;font-weight:600;color:#bae6fd;margin-left:auto;background:rgba(15,23,42,.28);padding:4px 10px;border-radius:999px;}"
         ".sm-snow-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(295px,1fr));gap:18px;}"
         ".sm-snow-card{background:#fff;border:1px solid #e2e8f0;border-top:4px solid #0284c7;border-radius:12px;padding:16px;box-shadow:0 2px 8px rgba(15,23,42,.05);display:flex;flex-direction:column;justify-content:space-between;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;}"
         ".sm-snow-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(2,132,199,.12);border-color:#bae6fd;}"
-        ".sm-card-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}"
-        ".sm-card-area{font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;}"
+        ".sm-card-meta{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;}"
+        ".sm-card-badges{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end;}"
+        ".sm-card-area{font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;white-space:nowrap;}"
         ".sm-badge{font-size:11px;font-weight:700;color:#fff;padding:3px 10px;border-radius:999px;white-space:nowrap;}"
+        ".sm-powder-badge{font-size:10.5px;font-weight:800;letter-spacing:.04em;color:#fff;background:linear-gradient(135deg,#ef4444 0%,#dc2626 100%);padding:3px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 6px rgba(239,68,68,.28);}"
         ".sm-resort-name{font-size:16px;font-weight:700;margin:0 0 12px;line-height:1.35;}"
         ".sm-resort-name a{color:#0f172a;text-decoration:none;}"
         ".sm-resort-name a:hover{color:#0284c7;text-decoration:underline;}"
@@ -455,6 +458,8 @@ def build_html(results, updated_str):
         snow_display = resolve_snow_depth(r["snow_depth"], r.get("est_snow_depth_cm", 0))
 
         is_powder = r.get("snow_24h_num", 0.0) >= 10.0
+        is_powder_attr = "1" if is_powder else "0"
+        powder_badge_html = '<span class="sm-powder-badge">❄️ POWDER</span>' if is_powder else ""
         snow24_cls = "sm-metric sm-metric-powder" if is_powder else "sm-metric"
         snow24_val = f'❄️ {r["snow_24h"]}' if is_powder else r["snow_24h"]
 
@@ -469,9 +474,9 @@ def build_html(results, updated_str):
         )
 
         cards_html.append(
-            f'<div class="sm-snow-card" style="border-top-color:{color};" data-area="{r["area"]}" data-name="{r["name"].lower()}" data-full="{is_full}">'
+            f'<div class="sm-snow-card" style="border-top-color:{color};" data-area="{r["area"]}" data-name="{r["name"].lower()}" data-full="{is_full}" data-powder="{is_powder_attr}">'
             f'<div>'
-            f'<div class="sm-card-meta"><span class="sm-card-area" style="background:{area_bg};color:{area_fg};">{r["area"]}</span><span class="sm-badge" style="background:{color};">{r["status"]}</span></div>'
+            f'<div class="sm-card-meta"><span class="sm-card-area" style="background:{area_bg};color:{area_fg};">{r["area"]}</span><div class="sm-card-badges">{powder_badge_html}<span class="sm-badge" style="background:{color};">{r["status"]}</span></div></div>'
             f'<h3 class="sm-resort-name"><a href="{r["url"]}" target="_blank" rel="noopener noreferrer">{r["name"]}</a></h3>'
             f'<div class="sm-metrics">'
             f'<div class="sm-metric"><span class="sm-metric-label">積雪量</span><span class="sm-metric-val">{snow_display}</span></div>'
@@ -489,13 +494,13 @@ def build_html(results, updated_str):
         "var w=document.querySelector('.sm-snow-wrap');if(!w)return;"
         "var btns=w.querySelectorAll('.sm-area-btn'),cards=w.querySelectorAll('.sm-snow-card'),"
         "si=w.querySelector('.sm-search-input'),fc=w.querySelector('.sm-full-only'),"
-        "ce=w.querySelector('.sm-result-count'),ca='ALL';"
-        "function f(){var q=(si.value||'').trim().toLowerCase(),fo=fc.checked,v=0;"
-        "cards.forEach(function(c){var s=(ca==='ALL'||c.dataset.area===ca)&&(!q||c.dataset.name.indexOf(q)!==-1)&&(!fo||c.dataset.full==='1');"
+        "pc=w.querySelector('.sm-powder-only'),ce=w.querySelector('.sm-result-count'),ca='ALL';"
+        "function f(){var q=(si.value||'').trim().toLowerCase(),fo=fc.checked,po=pc.checked,v=0;"
+        "cards.forEach(function(c){var s=(ca==='ALL'||c.dataset.area===ca)&&(!q||c.dataset.name.indexOf(q)!==-1)&&(!fo||c.dataset.full==='1')&&(!po||c.dataset.powder==='1');"
         "c.style.display=s?'':'none';if(s)v++;});ce.textContent=v+'件表示中';}"
         "btns.forEach(function(b){b.addEventListener('click',function(){"
         "btns.forEach(function(x){x.classList.remove('is-active');});b.classList.add('is-active');ca=b.dataset.area;f();});});"
-        "si.addEventListener('input',f);fc.addEventListener('change',f);"
+        "si.addEventListener('input',f);fc.addEventListener('change',f);pc.addEventListener('change',f);"
         "});"
         "</script>"
     )
@@ -509,7 +514,10 @@ def build_html(results, updated_str):
         f'<div class="sm-area-badges">{"".join(badge_buttons)}</div>'
         '<div class="sm-controls-row">'
         '<input type="text" class="sm-search-input" placeholder="スキー場名で検索（例：白馬、志賀、ニセコ）">'
+        '<div class="sm-check-group">'
         '<label class="sm-check-label"><input type="checkbox" class="sm-full-only"> 全面滑走可のみ</label>'
+        '<label class="sm-check-label"><input type="checkbox" class="sm-powder-only"> ❄️ パウダー予報のみ</label>'
+        '</div>'
         f'<span class="sm-result-count">{len(results)}件表示中</span>'
         '</div></div>'
         f'<div class="sm-snow-grid">{"".join(cards_html)}</div>'
