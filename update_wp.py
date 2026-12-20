@@ -143,7 +143,7 @@ def needs_playwright(resort, text):
 
 
 def fetch_with_playwright(targets):
-    """JS描画が必要なページのみPlaywright（Chrome）でテキスト取得"""
+    """JS描画やiframe埋め込みが必要なページをPlaywright（Chrome）でテキスト取得"""
     results = {}
     if not targets:
         return results
@@ -161,16 +161,25 @@ def fetch_with_playwright(targets):
             url = r["url"]
             try:
                 page.goto(url, wait_until="domcontentloaded", timeout=25000)
-                # スプレッドシート連携等の非同期JS読み込みを待機
                 try:
-                    page.wait_for_load_state("networkidle", timeout=8000)
+                    page.wait_for_load_state("networkidle", timeout=10000)
                 except Exception:
                     pass
-                page.wait_for_timeout(2000)
-                text = page.evaluate("() => document.body ? document.body.innerText : ''")
-                text = re.sub(r"\s+", " ", text).strip()[:10000]
-                results[r["name"]] = text
-                print(f"  [Playwright OK] {r['name']}: {len(text)} chars")
+                page.wait_for_timeout(3000)
+
+                # メイン画面＋すべてのiframe内のテキストを結合して取得
+                texts = []
+                for frame in page.frames:
+                    try:
+                        t = frame.evaluate("() => document.body ? document.body.innerText : ''")
+                        if t:
+                            texts.append(t)
+                    except Exception:
+                        pass
+
+                full_text = re.sub(r"\s+", " ", " ".join(texts)).strip()[:10000]
+                results[r["name"]] = full_text
+                print(f"  [Playwright OK] {r['name']}: {len(full_text)} chars")
             except Exception as e:
                 print(f"  [Playwright Error] {r['name']} ({url}): {e}")
                 results[r["name"]] = ""
@@ -387,7 +396,7 @@ def main():
     with ThreadPoolExecutor(max_workers=8) as executor:
         fast_texts = list(executor.map(lambda r: fetch_page_text_fast(r["url"]), resorts))
 
-    # 2. JS読み込み・ブロックされたサイトだけPlaywrightで再取得
+    # 2. JS読み込み・iframe・ブロックされたサイトだけPlaywrightで再取得
     pw_targets = [r for r, t in zip(resorts, fast_texts) if needs_playwright(r, t)]
     pw_texts = fetch_with_playwright(pw_targets)
 
