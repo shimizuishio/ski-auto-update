@@ -7,7 +7,7 @@
 
   {"area": "東北", "name": "安比高原スキー場", "lat": 40.0025, "lon": 140.9708, "elevation": 1304, "url": "https://www.appi.co.jp/snow-mountain-resort/info/", "use_js": true},
   {"area": "東北", "name": "蔵王温泉スキー場", "lat": 38.1683, "lon": 140.3975, "elevation": 1661, "url": "https://zaomountainresort.com/area-information/", "use_js": true},
-　{"area": "東北", "name": "夏油高原スキー場", "lat": 39.2186, "lon": 140.8858, "elevation": 1070, "url": "https://www.getokogen.com/winter/", "use_js": true},
+  {"area": "東北", "name": "夏油高原スキー場", "lat": 39.2186, "lon": 140.8858, "elevation": 1070, "url": "https://www.getokogen.com/winter/", "use_js": true},
   {"area": "東北", "name": "星野リゾート ネコマ マウンテン", "lat": 37.6019, "lon": 140.0239, "elevation": 1390, "url": "https://www.nekoma.co.jp/", "use_js": true},
 
   {"area": "新潟・群馬", "name": "苗場スキー場", "lat": 36.7917, "lon": 138.7844, "elevation": 1789, "url": "https://www.princehotels.co.jp/ski/naeba/winter/coursemap/", "use_js": true},
