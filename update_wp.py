@@ -94,6 +94,7 @@ def get_all_open_meteo(resorts):
     all_results = []
     empty_weather = {
         "snow_24h": "取得不可",
+        "snow_24h_num": 0.0,
         "temp": "取得不可",
         "est_snow_depth_cm": 0,
         "weekly": [],
@@ -152,6 +153,7 @@ def get_all_open_meteo(resorts):
 
                     all_results.append({
                         "snow_24h": f"{snow_24h:.1f} cm",
+                        "snow_24h_num": float(snow_24h),
                         "temp": f"{temp_now:.1f} ℃" if temp_now is not None else "-",
                         "est_snow_depth_cm": est_depth_cm,
                         "weekly": weekly,
@@ -228,7 +230,6 @@ def fetch_with_playwright(targets):
                     pass
                 page.wait_for_timeout(3000)
 
-                # メイン画面＋すべてのiframe内のテキストを結合して取得
                 texts = []
                 for frame in page.frames:
                     try:
@@ -338,16 +339,31 @@ def resolve_snow_depth(official_val, est_cm):
 
 def get_badge_color(status):
     if "全面" in status:
-        return "#16a34a"  # 緑
+        return "#10b981"  # エメラルドグリーン
     if "一部" in status or "滑走可" in status or "営業" in status:
-        return "#2563eb"  # 青
+        return "#0284c7"  # アルパインブルー
     if "不可" in status or "クローズ" in status or "終了" in status:
-        return "#6b7280"  # グレー
-    return "#475569"
+        return "#94a3b8"  # クールグレー
+    return "#64748b"
+
+
+def get_area_style(area):
+    """エリア別のカラーバッジ配色（背景色, 文字色）"""
+    if "北海道" in area:
+        return ("#e0f2fe", "#0369a1")  # アイスブルー
+    if "東北" in area:
+        return ("#ccfbf1", "#0f766e")  # ティール
+    if "新潟" in area or "群馬" in area or "関東" in area or "栃木" in area:
+        return ("#ffedd5", "#c2410c")  # アンバー
+    if "長野" in area:
+        return ("#dbeafe", "#1d4ed8")  # ロイヤルブルー
+    if "岐阜" in area or "東海" in area or "北陸" in area:
+        return ("#f3e8ff", "#7e22ce")  # パープル
+    return ("#f1f5f9", "#475569")      # スレート
 
 
 def build_html(results, updated_str):
-    """エリア切り替えバッジ・検索UI・週間予報折りたたみ付きカード一覧HTMLを生成"""
+    """案A（アルパイン・ブルー）デザインのHTMLを生成"""
     areas = []
     area_counts = {}
     for r in results:
@@ -359,41 +375,47 @@ def build_html(results, updated_str):
 
     css = (
         "<style>"
-        ".sm-snow-wrap{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1e293b;}"
-        ".sm-snow-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;}"
-        ".sm-snow-updated{font-size:13px;color:#64748b;}"
-        ".sm-filter-bar{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:24px;}"
-        ".sm-area-badges{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;}"
-        ".sm-area-btn{border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;cursor:pointer;transition:all .15s;}"
-        ".sm-area-btn:hover{background:#f1f5f9;}"
-        ".sm-area-btn.is-active{background:#0f172a;color:#fff;border-color:#0f172a;}"
-        ".sm-area-count{font-size:11px;opacity:.8;margin-left:4px;}"
+        ".sm-snow-wrap{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans',sans-serif;color:#1e293b;}"
+        ".sm-filter-panel{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 58%,#0284c7 100%);border-radius:16px;padding:20px;margin-bottom:26px;color:#fff;box-shadow:0 8px 24px rgba(15,23,42,.14);}"
+        ".sm-panel-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;}"
+        ".sm-panel-title{font-size:16px;font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:6px;}"
+        ".sm-snow-updated{font-size:12px;color:#bae6fd;}"
+        ".sm-area-badges{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;}"
+        ".sm-area-btn{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#f8fafc;font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;cursor:pointer;transition:all .15s;backdrop-filter:blur(4px);}"
+        ".sm-area-btn:hover{background:rgba(255,255,255,.24);}"
+        ".sm-area-btn.is-active{background:#fff;color:#0f172a;border-color:#fff;box-shadow:0 2px 8px rgba(15,23,42,.2);}"
+        ".sm-area-count{font-size:11px;opacity:.82;margin-left:4px;}"
         ".sm-controls-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;}"
-        ".sm-search-input{flex:1;min-width:200px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff;}"
-        ".sm-check-label{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#334155;cursor:pointer;user-select:none;}"
-        ".sm-result-count{font-size:13px;color:#64748b;margin-left:auto;}"
-        ".sm-snow-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;}"
-        ".sm-snow-card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.05);display:flex;flex-direction:column;justify-content:space-between;}"
+        ".sm-search-input{flex:1;min-width:210px;padding:9px 14px;border:none;border-radius:10px;font-size:14px;background:rgba(255,255,255,.96);color:#0f172a;box-shadow:0 2px 6px rgba(15,23,42,.1);}"
+        ".sm-search-input:focus{outline:2px solid #7dd3fc;}"
+        ".sm-check-label{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#e0f2fe;cursor:pointer;user-select:none;}"
+        ".sm-result-count{font-size:12.5px;font-weight:600;color:#bae6fd;margin-left:auto;background:rgba(15,23,42,.28);padding:4px 10px;border-radius:999px;}"
+        ".sm-snow-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(295px,1fr));gap:18px;}"
+        ".sm-snow-card{background:#fff;border:1px solid #e2e8f0;border-top:4px solid #0284c7;border-radius:12px;padding:16px;box-shadow:0 2px 8px rgba(15,23,42,.05);display:flex;flex-direction:column;justify-content:space-between;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;}"
+        ".sm-snow-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(2,132,199,.12);border-color:#bae6fd;}"
         ".sm-card-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}"
-        ".sm-card-area{font-size:11px;font-weight:700;color:#475569;background:#f1f5f9;padding:2px 8px;border-radius:4px;}"
-        ".sm-badge{font-size:11px;font-weight:700;color:#fff;padding:3px 8px;border-radius:999px;white-space:nowrap;}"
+        ".sm-card-area{font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;}"
+        ".sm-badge{font-size:11px;font-weight:700;color:#fff;padding:3px 10px;border-radius:999px;white-space:nowrap;}"
         ".sm-resort-name{font-size:16px;font-weight:700;margin:0 0 12px;line-height:1.35;}"
         ".sm-resort-name a{color:#0f172a;text-decoration:none;}"
-        ".sm-resort-name a:hover{text-decoration:underline;}"
+        ".sm-resort-name a:hover{color:#0284c7;text-decoration:underline;}"
         ".sm-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}"
-        ".sm-metric{background:#f8fafc;border-radius:6px;padding:8px 10px;}"
-        ".sm-metric-label{font-size:11px;color:#64748b;display:block;}"
+        ".sm-metric{background:#f8fafc;border:1px solid #f1f5f9;border-radius:8px;padding:8px 10px;}"
+        ".sm-metric-powder{background:linear-gradient(135deg,#e0f2fe 0%,#f0f9ff 100%);border-color:#7dd3fc;}"
+        ".sm-metric-powder .sm-metric-label{color:#0369a1;font-weight:600;}"
+        ".sm-metric-powder .sm-metric-val{color:#0284c7;}"
+        ".sm-metric-label{font-size:11px;color:#64748b;display:block;margin-bottom:2px;}"
         ".sm-metric-val{font-size:15px;font-weight:700;color:#0f172a;}"
         ".sm-est-tag{display:block;font-size:10px;font-weight:500;color:#64748b;margin-top:1px;}"
         ".sm-summary{font-size:12.5px;color:#475569;margin:0 0 10px;line-height:1.5;border-top:1px solid #f1f5f9;padding-top:10px;}"
         ".sm-fc-details{border-top:1px solid #f1f5f9;padding-top:8px;font-size:12px;}"
-        ".sm-fc-details summary{cursor:pointer;font-weight:600;color:#2563eb;list-style:none;display:flex;justify-content:space-between;align-items:center;}"
+        ".sm-fc-details summary{cursor:pointer;font-weight:600;color:#0284c7;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:2px 0;}"
         ".sm-fc-details summary::-webkit-details-marker{display:none;}"
         ".sm-fc-details summary::after{content:'▾';font-size:11px;}"
         ".sm-fc-details[open] summary::after{content:'▴';}"
         ".sm-fc-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;}"
-        ".sm-fc-table td{padding:4px 2px;border-bottom:1px solid #f1f5f9;text-align:center;}"
-        ".sm-fc-table td:first-child{text-align:left;color:#475569;font-weight:600;}"
+        ".sm-fc-table td{padding:5px 2px;border-bottom:1px solid #f1f5f9;text-align:center;}"
+        ".sm-fc-table td:first-child{text-align:left;color:#334155;font-weight:600;}"
         ".sm-fc-snow{color:#0284c7;font-weight:700;}"
         "</style>"
     )
@@ -409,8 +431,13 @@ def build_html(results, updated_str):
     cards_html = []
     for r in results:
         color = get_badge_color(r["status"])
+        area_bg, area_fg = get_area_style(r["area"])
         is_full = "1" if "全面" in r["status"] else "0"
         snow_display = resolve_snow_depth(r["snow_depth"], r.get("est_snow_depth_cm", 0))
+
+        is_powder = r.get("snow_24h_num", 0.0) >= 10.0
+        snow24_cls = "sm-metric sm-metric-powder" if is_powder else "sm-metric"
+        snow24_val = f'❄️ {r["snow_24h"]}' if is_powder else r["snow_24h"]
 
         fc_rows = "".join(
             f'<tr><td>{d["date"]}</td><td>{d["icon"]}</td><td class="sm-fc-snow">{d["snow"]}</td><td>{d["temp"]}</td></tr>'
@@ -423,14 +450,14 @@ def build_html(results, updated_str):
         )
 
         cards_html.append(
-            f'<div class="sm-snow-card" data-area="{r["area"]}" data-name="{r["name"].lower()}" data-full="{is_full}">'
+            f'<div class="sm-snow-card" style="border-top-color:{color};" data-area="{r["area"]}" data-name="{r["name"].lower()}" data-full="{is_full}">'
             f'<div>'
-            f'<div class="sm-card-meta"><span class="sm-card-area">{r["area"]}</span><span class="sm-badge" style="background:{color};">{r["status"]}</span></div>'
+            f'<div class="sm-card-meta"><span class="sm-card-area" style="background:{area_bg};color:{area_fg};">{r["area"]}</span><span class="sm-badge" style="background:{color};">{r["status"]}</span></div>'
             f'<h3 class="sm-resort-name"><a href="{r["url"]}" target="_blank" rel="noopener noreferrer">{r["name"]}</a></h3>'
             f'<div class="sm-metrics">'
             f'<div class="sm-metric"><span class="sm-metric-label">積雪量</span><span class="sm-metric-val">{snow_display}</span></div>'
             f'<div class="sm-metric"><span class="sm-metric-label">リフト運行</span><span class="sm-metric-val">{r["lifts"]}</span></div>'
-            f'<div class="sm-metric"><span class="sm-metric-label">24h降雪予報</span><span class="sm-metric-val">{r["snow_24h"]}</span></div>'
+            f'<div class="{snow24_cls}"><span class="sm-metric-label">24h降雪予報</span><span class="sm-metric-val">{snow24_val}</span></div>'
             f'<div class="sm-metric"><span class="sm-metric-label">山頂付近気温</span><span class="sm-metric-val">{r["temp"]}</span></div>'
             f'</div></div>'
             f'<div><p class="sm-summary">{r["summary"]}</p>{fc_html}</div>'
@@ -458,8 +485,8 @@ def build_html(results, updated_str):
         "<!-- wp:html -->\n"
         f"{css}"
         '<div class="sm-snow-wrap">'
-        f'<div class="sm-snow-header"><div class="sm-snow-updated">最終更新：{updated_str}（毎日自動更新）</div></div>'
-        '<div class="sm-filter-bar">'
+        '<div class="sm-filter-panel">'
+        f'<div class="sm-panel-top"><div class="sm-panel-title">⛷️ 全国ゲレンデ積雪・運行速報</div><div class="sm-snow-updated">最終更新：{updated_str}（毎日自動更新）</div></div>'
         f'<div class="sm-area-badges">{"".join(badge_buttons)}</div>'
         '<div class="sm-controls-row">'
         '<input type="text" class="sm-search-input" placeholder="スキー場名で検索（例：白馬、志賀、ニセコ）">'
@@ -505,6 +532,7 @@ def main():
         enriched_items.append({
             **r,
             "snow_24h": w["snow_24h"],
+            "snow_24h_num": w["snow_24h_num"],
             "temp": w["temp"],
             "est_snow_depth_cm": w["est_snow_depth_cm"],
             "weekly": w["weekly"],
