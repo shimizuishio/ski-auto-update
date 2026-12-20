@@ -5,6 +5,7 @@ import time
 from datetime import datetime, timezone, timedelta
 from concurrent.futures import ThreadPoolExecutor
 import requests
+from playwright.sync_api import sync_playwright
 
 # ==========================================
 # 設定
@@ -20,6 +21,7 @@ WP_APP_PASSWORD = os.environ["WP_APP_PASSWORD"]
 GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
 
 JST = timezone(timedelta(hours=9))
+SNOW_KEYWORDS = ("積雪", "リフト", "滑走", "運行", "営業", "cm", "コース")
 
 
 def load_resorts():
@@ -106,8 +108,8 @@ def get_all_open_meteo(resorts):
     return all_results
 
 
-def fetch_page_text(url):
-    """公式サイトのHTMLからメニュー等を除去して本文テキストを抽出"""
+def fetch_page_text_fast(url):
+    """通常通信（requests）でHTMLから本文テキストを高速抽出"""
     try:
         headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
@@ -116,20 +118,65 @@ def fetch_page_text(url):
         res = requests.get(url, headers=headers, timeout=15)
         res.raise_for_status()
         res.encoding = res.apparent_encoding
-        html = res.text
-        # 不要なタグ（スクリプト・スタイル・ヘッダー・ナビ・フッター等）を丸ごと除去
         html = re.sub(
             r"<(script|style|noscript|svg|header|nav|footer|aside)[^>]*>.*?</\1>",
             " ",
-            html,
+            res.text,
             flags=re.S | re.I,
         )
         text = re.sub(r"<[^>]+>", " ", html)
         text = re.sub(r"\s+", " ", text).strip()
         return text[:10000]
     except Exception as e:
-        print(f"Fetch error ({url}): {e}")
+        print(f"Fast fetch error ({url}): {e}")
         return ""
+
+
+def needs_playwright(resort, text):
+    """Playwrightでの再取得が必要か判定"""
+    if resort.get("use_js"):
+        return True
+    if len(text) < 500:
+        return True
+    hit_count = sum(1 for kw in SNOW_KEYWORDS if kw in text)
+    return hit_count < 2
+
+
+def fetch_with_playwright(targets):
+    """JS描画が必要なページのみPlaywright（Chrome）でテキスト取得"""
+    results = {}
+    if not targets:
+        return results
+
+    print(f"Launching Playwright for {len(targets)} JS/protected sites...")
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        context = browser.new_context(
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            locale="ja-JP",
+        )
+        page = context.new_page()
+
+        for r in targets:
+            url = r["url"]
+            try:
+                page.goto(url, wait_until="domcontentloaded", timeout=25000)
+                # スプレッドシート連携等の非同期JS読み込みを待機
+                try:
+                    page.wait_for_load_state("networkidle", timeout=8000)
+                except Exception:
+                    pass
+                page.wait_for_timeout(2000)
+                text = page.evaluate("() => document.body ? document.body.innerText : ''")
+                text = re.sub(r"\s+", " ", text).strip()[:10000]
+                results[r["name"]] = text
+                print(f"  [Playwright OK] {r['name']}: {len(text)} chars")
+            except Exception as e:
+                print(f"  [Playwright Error] {r['name']} ({url}): {e}")
+                results[r["name"]] = ""
+
+        browser.close()
+    return results
 
 
 def analyze_batch_with_gemini(model_name, batch_items):
@@ -154,7 +201,7 @@ def analyze_batch_with_gemini(model_name, batch_items):
     prompt = f"""
 以下は複数のスキー場公式サイトから取得したテキストです。
 各スキー場ごとに最新の滑走・積雪・リフト運行情報を抽出し、必ず以下のJSON配列形式のみで返してください（マークダウンや説明文は不要）。
-※「運行中」「運転中」「営業中」のリフトが1本でも確認できれば、statusは「一部滑走可」または「全面滑走可」とし、liftsに運行本数を記載してください。
+※「運行」「運転中」「営業中」のリフトが1本でも確認できれば、statusは「一部滑走可」または「全面滑走可」とし、liftsに運行本数（例: 1/7本）を記載してください。
 情報がどうしても読み取れない項目のみ「-」または「公式サイト参照」としてください。
 
 [
@@ -162,7 +209,7 @@ def analyze_batch_with_gemini(model_name, batch_items):
     "name": "入力されたスキー場名と完全一致させる",
     "status": "全面滑走可 / 一部滑走可 / 滑走不可 / クローズ などの短い表現",
     "snow_depth": "積雪量（例: 190 cm）",
-    "lifts": "運行リフト数（例: 12/15本、または 3本運行）",
+    "lifts": "運行リフト数（例: 12/15本、または 1/7本）",
     "summary": "雪質や天候・運行状況などの30文字以内の簡潔な要約"
   }}
 ]
@@ -282,7 +329,6 @@ def build_html(results, updated_str):
             f'</div>'
         )
 
-    # WordPressの自動整形対策として1行に圧縮したJavaScript
     js = (
         "<script>"
         "document.addEventListener('DOMContentLoaded',function(){"
@@ -336,20 +382,26 @@ def main():
     model_name = get_available_gemini_model()
     weather_list = get_all_open_meteo(resorts)
 
-    print("Fetching resort websites in parallel...")
+    # 1. まずは通常通信で高速に並列取得
+    print("Fetching resort websites (fast pass)...")
     with ThreadPoolExecutor(max_workers=8) as executor:
-        page_texts = list(executor.map(lambda r: fetch_page_text(r["url"]), resorts))
+        fast_texts = list(executor.map(lambda r: fetch_page_text_fast(r["url"]), resorts))
+
+    # 2. JS読み込み・ブロックされたサイトだけPlaywrightで再取得
+    pw_targets = [r for r, t in zip(resorts, fast_texts) if needs_playwright(r, t)]
+    pw_texts = fetch_with_playwright(pw_targets)
 
     enriched_items = []
-    for r, (snow_24h, temp), text in zip(resorts, weather_list, page_texts):
-        print(f"Fetched {r['name']}: {len(text)} chars")
+    for r, (snow_24h, temp), fast_t in zip(resorts, weather_list, fast_texts):
+        final_text = pw_texts.get(r["name"]) or fast_t
         enriched_items.append({
             **r,
             "snow_24h": snow_24h,
             "temp": temp,
-            "page_text": text,
+            "page_text": final_text,
         })
 
+    # 3. 5スキー場ずつまとめてGeminiで解析
     results = []
     for i in range(0, len(enriched_items), GEMINI_BATCH_SIZE):
         batch = enriched_items[i : i + GEMINI_BATCH_SIZE]
