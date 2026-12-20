@@ -17,7 +17,7 @@ GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
 
 JST = timezone(timedelta(hours=9))
 
-# 全国主要20スキー場リスト
+# 全国主要23スキー場リスト
 RESORTS = [
     # 北海道
     {"area": "北海道", "name": "ニセコ東急 グラン・ヒラフ", "lat": 42.8622, "lon": 140.7042, "elevation": 1200, "url": "https://www.grand-hirafu.jp/snow/status/"},
@@ -38,9 +38,12 @@ RESORTS = [
     {"area": "新潟・群馬", "name": "川場スキー場", "lat": 36.7589, "lon": 139.1153, "elevation": 1870, "url": "https://www.kawaba.co.jp/snow/"},
     # 長野
     {"area": "長野", "name": "白馬八方尾根スキー場", "lat": 36.7019, "lon": 137.8364, "elevation": 1830, "url": "https://www.happo-one.jp/gelande/condition/"},
-    {"area": "長野", "name": "エイブル白馬五竜＆Hakuba47", "lat": 36.6631, "lon": 137.8386, "elevation": 1676, "url": "https://www.hakubaescal.com/winter/gelande/"},
+    {"area": "長野", "name": "エイブル白馬五竜スキー場", "lat": 36.6631, "lon": 137.8386, "elevation": 1676, "url": "https://www.hakubagoryu.jp/ski/gelande/slope-conditions/"},
+    {"area": "長野", "name": "Hakuba47", "lat": 36.6744, "lon": 137.8350, "elevation": 1614, "url": "https://hakuba47.co.jp/ja/mountain-report/"},
     {"area": "長野", "name": "野沢温泉スキー場", "lat": 36.9219, "lon": 138.4519, "elevation": 1650, "url": "https://nozawaski.com/winter/course/"},
-    {"area": "長野", "name": "志賀高原（横手山・焼額山）", "lat": 36.7017, "lon": 138.5167, "elevation": 2000, "url": "https://shigakogen-ski.or.jp/"},
+    {"area": "長野", "name": "志賀高原 横手山・渋峠スキー場", "lat": 36.6708, "lon": 138.5269, "elevation": 2307, "url": "https://shigakogen-ski.or.jp/lift/yokoteyama-shibutoge/"},
+    {"area": "長野", "name": "志賀高原 熊の湯スキー場", "lat": 36.6875, "lon": 138.5089, "elevation": 1960, "url": "https://shigakogen-ski.or.jp/lift/kumanoyu/"},
+    {"area": "長野", "name": "志賀高原 焼額山スキー場", "lat": 36.7525, "lon": 138.5169, "elevation": 2000, "url": "https://www.princehotels.co.jp/ski/shiga/winter/coursemap/"},
     {"area": "長野", "name": "軽井沢プリンスホテルスキー場", "lat": 36.3389, "lon": 138.6378, "elevation": 1155, "url": "https://www.princehotels.co.jp/ski/karuizawa/winter/coursemap/"},
     # 岐阜・関西
     {"area": "岐阜・関西", "name": "高鷲スノーパーク", "lat": 35.9839, "lon": 136.8856, "elevation": 1550, "url": "https://www.takasu.gr.jp/"},
