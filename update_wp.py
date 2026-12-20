@@ -23,7 +23,7 @@ RESORTS = [
         "lon": 140.7019,
         "elevation": 1200,
         # ※テストしたいスキー場の「公式ゲレンデ情報・積雪ページ」のURLに変更してください
-        "condition_url": "https://www.grand-hirafu.jp/winter/gelande/business/",
+        "condition_url": "https://www.grand-hirafu.jp/snow/status/",
     }
 ]
 
