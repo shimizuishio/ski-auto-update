@@ -100,6 +100,7 @@ def get_all_open_meteo(resorts):
         "snow_24h": "取得不可",
         "snow_24h_num": 0.0,
         "temp": "取得不可",
+        "temp_num": None,
         "est_snow_depth_cm": 0,
         "weekly": [],
     }
@@ -131,7 +132,7 @@ def get_all_open_meteo(resorts):
 
                     snow_list = hourly.get("snowfall", [])
                     snow_24h = sum(x for x in snow_list[idx : idx + 24] if x is not None)
-                    temp_now = hourly.get("temperature_2m", [0])[idx]
+                    temp_now = hourly.get("temperature_2m", [None])[idx]
                     depth_m = hourly.get("snow_depth", [0])[idx] or 0
                     est_depth_cm = int(round(depth_m * 100))
 
@@ -158,6 +159,7 @@ def get_all_open_meteo(resorts):
                         "snow_24h": f"{snow_24h:.1f} cm",
                         "snow_24h_num": float(snow_24h),
                         "temp": f"{temp_now:.1f} ℃" if temp_now is not None else "-",
+                        "temp_num": float(temp_now) if temp_now is not None else None,
                         "est_snow_depth_cm": est_depth_cm,
                         "weekly": weekly,
                     })
@@ -369,12 +371,20 @@ def resolve_lifts(official_val, total_lifts):
         if total_lifts:
             return f'全{total_lifts}基<span class="sm-est-tag">(公式サイト参照)</span>'
         return "公式サイト参照"
-    # 分母なしで「5本」「5基」などだけ返ってきた場合は総リフト数で補完
     if total_lifts and "/" not in val:
         m = re.fullmatch(r"(\d+)\s*[本基]?", val)
         if m:
             return f"{m.group(1)}/{total_lifts}基"
     return val
+
+
+def resolve_road_status(temp_num, snow_24h_num):
+    """気温と24h降雪予報から周辺道路・冬タイヤの目安を自動判定"""
+    if snow_24h_num >= 5.0 or (snow_24h_num >= 1.0 and temp_num is not None and temp_num <= 0.0):
+        return ("⚠️ 積雪・凍結注意", "積雪・圧雪の恐れ（冬タイヤ＋チェーン携行推奨）", "sm-tag-warn")
+    if temp_num is not None and temp_num <= 1.0:
+        return ("❄️ 路面凍結注意", "朝晩の路面凍結に注意（冬タイヤ必須）", "sm-tag-ice")
+    return ("🚗 冬タイヤ推奨", "山間部につき冬タイヤでの来場を推奨", "sm-tag-road")
 
 
 def get_badge_color(status):
@@ -403,7 +413,7 @@ def get_area_style(area):
 
 
 def build_html(results, updated_str):
-    """案A（アルパイン・ブルー）＋POWDERバッジ＋パウダーフィルター付きHTMLを生成"""
+    """案A（アルパイン・ブルー）＋POWDERバッジ＋駐車場/道路/ナイター/温泉ガイド付きHTMLを生成"""
     areas = []
     area_counts = {}
     for r in results:
@@ -439,9 +449,16 @@ def build_html(results, updated_str):
         ".sm-card-area{font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;white-space:nowrap;}"
         ".sm-badge{font-size:11px;font-weight:700;color:#fff;padding:3px 10px;border-radius:999px;white-space:nowrap;}"
         ".sm-powder-badge{font-size:10.5px;font-weight:800;letter-spacing:.04em;color:#fff;background:linear-gradient(135deg,#ef4444 0%,#dc2626 100%);padding:3px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 6px rgba(239,68,68,.28);}"
-        ".sm-resort-name{font-size:16px;font-weight:700;margin:0 0 12px;line-height:1.35;}"
+        ".sm-resort-name{font-size:16px;font-weight:700;margin:0 0 8px;line-height:1.35;}"
         ".sm-resort-name a{color:#0f172a;text-decoration:none;}"
         ".sm-resort-name a:hover{color:#0284c7;text-decoration:underline;}"
+        ".sm-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;}"
+        ".sm-tag{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:4px;white-space:nowrap;}"
+        ".sm-tag-night{background:#eef2ff;color:#4338ca;}"
+        ".sm-tag-onsen{background:#fff1f2;color:#be123c;}"
+        ".sm-tag-warn{background:#fef3c7;color:#b45309;}"
+        ".sm-tag-ice{background:#e0f2fe;color:#0369a1;}"
+        ".sm-tag-road{background:#f1f5f9;color:#475569;}"
         ".sm-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}"
         ".sm-metric{background:#f8fafc;border:1px solid #f1f5f9;border-radius:8px;padding:8px 10px;}"
         ".sm-metric-powder{background:linear-gradient(135deg,#e0f2fe 0%,#f0f9ff 100%);border-color:#7dd3fc;}"
@@ -451,7 +468,7 @@ def build_html(results, updated_str):
         ".sm-metric-val{font-size:15px;font-weight:700;color:#0f172a;}"
         ".sm-est-tag{display:block;font-size:10px;font-weight:500;color:#64748b;margin-top:1px;}"
         ".sm-summary{font-size:12.5px;color:#475569;margin:0 0 10px;line-height:1.5;border-top:1px solid #f1f5f9;padding-top:10px;}"
-        ".sm-fc-details{border-top:1px solid #f1f5f9;padding-top:8px;font-size:12px;}"
+        ".sm-fc-details{border-top:1px solid #f1f5f9;padding-top:8px;margin-top:6px;font-size:12px;}"
         ".sm-fc-details summary{cursor:pointer;font-weight:600;color:#0284c7;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:2px 0;}"
         ".sm-fc-details summary::-webkit-details-marker{display:none;}"
         ".sm-fc-details summary::after{content:'▾';font-size:11px;}"
@@ -460,6 +477,10 @@ def build_html(results, updated_str):
         ".sm-fc-table td{padding:5px 2px;border-bottom:1px solid #f1f5f9;text-align:center;}"
         ".sm-fc-table td:first-child{text-align:left;color:#334155;font-weight:600;}"
         ".sm-fc-snow{color:#0284c7;font-weight:700;}"
+        ".sm-guide-list{margin:8px 0 0;padding:0;list-style:none;font-size:11.5px;color:#334155;line-height:1.55;}"
+        ".sm-guide-list li{padding:4px 0;border-bottom:1px solid #f1f5f9;}"
+        ".sm-guide-list li:last-child{border-bottom:none;}"
+        ".sm-guide-k{font-weight:700;color:#0f172a;margin-right:4px;}"
         "</style>"
     )
 
@@ -485,6 +506,18 @@ def build_html(results, updated_str):
         snow24_cls = "sm-metric sm-metric-powder" if is_powder else "sm-metric"
         snow24_val = f'❄️ {r["snow_24h"]}' if is_powder else r["snow_24h"]
 
+        # 道路状況・ナイター・温泉のコンパクトタグ
+        road_short, road_detail, road_cls = resolve_road_status(r.get("temp_num"), r.get("snow_24h_num", 0.0))
+        tags = [f'<span class="sm-tag {road_cls}">{road_short}</span>']
+        nighter_val = r.get("nighter") or ""
+        if nighter_val.startswith("あり"):
+            tags.append('<span class="sm-tag sm-tag-night">🌙 ナイター</span>')
+        onsen_val = r.get("onsen") or ""
+        if onsen_val.startswith("あり"):
+            tags.append('<span class="sm-tag sm-tag-onsen">♨️ 温泉あり</span>')
+        tags_html = f'<div class="sm-tags">{"".join(tags)}</div>'
+
+        # 週間予報折りたたみ
         fc_rows = "".join(
             f'<tr><td>{d["date"]}</td><td>{d["icon"]}</td><td class="sm-fc-snow">{d["snow"]}</td><td>{d["temp"]}</td></tr>'
             for d in r.get("weekly", [])
@@ -495,18 +528,35 @@ def build_html(results, updated_str):
             if fc_rows else ""
         )
 
+        # 駐車場・アクセス・施設ガイド折りたたみ
+        guide_items = []
+        if r.get("parking"):
+            guide_items.append(f'<li><span class="sm-guide-k">🅿️ 駐車場：</span>{r["parking"]}</li>')
+        guide_items.append(f'<li><span class="sm-guide-k">🚗 道路目安：</span>{road_detail}</li>')
+        if nighter_val:
+            guide_items.append(f'<li><span class="sm-guide-k">🌙 ナイター：</span>{nighter_val}</li>')
+        if onsen_val:
+            guide_items.append(f'<li><span class="sm-guide-k">♨️ 温泉：</span>{onsen_val}</li>')
+        if r.get("feature"):
+            guide_items.append(f'<li><span class="sm-guide-k">⛷️ 特徴：</span>{r["feature"]}</li>')
+        guide_html = (
+            f'<details class="sm-fc-details"><summary>🅿️ 駐車場・温泉・施設ガイド</summary>'
+            f'<ul class="sm-guide-list">{"".join(guide_items)}</ul></details>'
+        )
+
         cards_html.append(
             f'<div class="sm-snow-card" style="border-top-color:{color};" data-area="{r["area"]}" data-name="{r["name"].lower()}" data-full="{is_full}" data-powder="{is_powder_attr}">'
             f'<div>'
             f'<div class="sm-card-meta"><span class="sm-card-area" style="background:{area_bg};color:{area_fg};">{r["area"]}</span><div class="sm-card-badges">{powder_badge_html}<span class="sm-badge" style="background:{color};">{r["status"]}</span></div></div>'
             f'<h3 class="sm-resort-name"><a href="{r["url"]}" target="_blank" rel="noopener noreferrer">{r["name"]}</a></h3>'
+            f'{tags_html}'
             f'<div class="sm-metrics">'
             f'<div class="sm-metric"><span class="sm-metric-label">積雪量</span><span class="sm-metric-val">{snow_display}</span></div>'
             f'<div class="sm-metric"><span class="sm-metric-label">リフト運行</span><span class="sm-metric-val">{lifts_display}</span></div>'
             f'<div class="{snow24_cls}"><span class="sm-metric-label">24h降雪予報</span><span class="sm-metric-val">{snow24_val}</span></div>'
             f'<div class="sm-metric"><span class="sm-metric-label">山頂付近気温</span><span class="sm-metric-val">{r["temp"]}</span></div>'
             f'</div></div>'
-            f'<div><p class="sm-summary">{r["summary"]}</p>{fc_html}</div>'
+            f'<div><p class="sm-summary">{r["summary"]}</p>{fc_html}{guide_html}</div>'
             f'</div>'
         )
 
@@ -581,6 +631,7 @@ def main():
             "snow_24h": w["snow_24h"],
             "snow_24h_num": w["snow_24h_num"],
             "temp": w["temp"],
+            "temp_num": w["temp_num"],
             "est_snow_depth_cm": w["est_snow_depth_cm"],
             "weekly": w["weekly"],
             "page_text": final_text,
