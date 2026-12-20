@@ -3,7 +3,7 @@
   {"area": "北海道", "name": "ルスツリゾート", "lat": 42.7536, "lon": 140.8964, "elevation": 994, "url": "https://rusutsu.com/lift-and-trail-status/", "use_js": true},
   {"area": "北海道", "name": "富良野スキー場", "lat": 43.3328, "lon": 142.3578, "elevation": 1074, "url": "https://www.princehotels.co.jp/ski/furano/winter/coursemap/"},
   {"area": "北海道", "name": "キロロスノーワールド", "lat": 43.0714, "lon": 140.9886, "elevation": 1180, "url": "https://www.kiroro.co.jp/ja/"},
-  {"area": "北海道", "name": "星野リゾート トマム", "lat": 43.0631, "lon": 142.6317, "elevation": 1239, "url": "https://www.snowtomamu.jp/winter/ski/guide/"},
+  {"area": "北海道", "name": "星野リゾート トマム", "lat": 43.0631, "lon": 142.6317, "elevation": 1239, "url": "https://www.snowtomamu.jp/winter/ski/ski-slope/condition/", "use_js": true},
 
   {"area": "東北", "name": "安比高原スキー場", "lat": 40.0025, "lon": 140.9708, "elevation": 1304, "url": "https://www.appi.co.jp/ski/"},
   {"area": "東北", "name": "蔵王温泉スキー場", "lat": 38.1683, "lon": 140.3975, "elevation": 1661, "url": "https://zaomountainresort.com/ski/"},
