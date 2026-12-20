@@ -1,0 +1,30 @@
+name: Test Ski Resort ACF Update
+
+on:
+  workflow_dispatch: # GitHub画面から手動実行する用
+  # 本番稼働時に以下の2行の先頭の「#」を消すと毎日朝8:30に自動実行されます
+  # schedule:
+  #   - cron: "30 23 * * *"
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run update script
+        env:
+          WP_URL: ${{ secrets.WP_URL }}
+          WP_USER: ${{ secrets.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python update_wp.py
