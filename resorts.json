@@ -5,7 +5,7 @@
   {"area": "北海道", "name": "キロロスノーワールド", "lat": 43.0714, "lon": 140.9886, "elevation": 1180, "url": "https://www.kiroro.co.jp/ja/"},
   {"area": "北海道", "name": "星野リゾート トマム", "lat": 43.0631, "lon": 142.6317, "elevation": 1239, "url": "https://www.snowtomamu.jp/winter/ski/ski-slope/condition/", "use_js": true},
 
-  {"area": "東北", "name": "安比高原スキー場", "lat": 40.0025, "lon": 140.9708, "elevation": 1304, "url": "https://www.appi.co.jp/ski/"},
+  {"area": "東北", "name": "安比高原スキー場", "lat": 40.0025, "lon": 140.9708, "elevation": 1304, "url": "https://www.appi.co.jp/snow-mountain-resort/info/", "use_js": true},
   {"area": "東北", "name": "蔵王温泉スキー場", "lat": 38.1683, "lon": 140.3975, "elevation": 1661, "url": "https://zaomountainresort.com/ski/"},
   {"area": "東北", "name": "夏油高原スキー場", "lat": 39.2186, "lon": 140.8858, "elevation": 1070, "url": "https://www.getokogen.com/winter/"},
   {"area": "東北", "name": "星野リゾート ネコマ マウンテン", "lat": 37.6019, "lon": 140.0239, "elevation": 1390, "url": "https://www.nekoma.co.jp/"},
