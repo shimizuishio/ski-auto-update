@@ -48,7 +48,13 @@ RESORTS = [
 
 
 def get_available_gemini_model():
-    """利用可能な最新のGemini Flashモデルを自動検出"""
+    """無料枠が安定しているGemini Flashモデルを優先選択"""
+    preferred = [
+        "models/gemini-2.0-flash",
+        "models/gemini-2.0-flash-lite",
+        "models/gemini-1.5-flash",
+        "models/gemini-1.5-flash-latest",
+    ]
     try:
         res = requests.get(
             f"https://generativelanguage.googleapis.com/v1beta/models?key={GEMINI_API_KEY}",
@@ -56,47 +62,60 @@ def get_available_gemini_model():
         )
         res.raise_for_status()
         models = res.json().get("models", [])
-        candidates = [
+        available = {
             m["name"]
             for m in models
             if "generateContent" in m.get("supportedGenerationMethods", [])
-            and "flash" in m["name"].lower()
-            and "lite" not in m["name"].lower()
-            and "thinking" not in m["name"].lower()
+        }
+        for p in preferred:
+            if p in available:
+                print(f"Selected Gemini model: {p}")
+                return p
+        # フォールバック：preview / exp / omni を除いたflashモデル
+        stable_flash = [
+            name for name in sorted(available)
+            if "flash" in name.lower()
+            and not any(x in name.lower() for x in ["preview", "exp", "omni", "thinking"])
         ]
-        if candidates:
-            # 安定版・最新系を優先して選択
-            selected = sorted(candidates)[-1]
-            print(f"Selected Gemini model: {selected}")
-            return selected
+        if stable_flash:
+            print(f"Selected Gemini model: {stable_flash[-1]}")
+            return stable_flash[-1]
     except Exception as e:
         print(f"Model list error: {e}")
     return "models/gemini-2.0-flash"
 
 
-def get_open_meteo(lat, lon, elevation):
-    """Open-Meteoから今後24時間の降雪予報(cm)と現在の山頂気温(℃)を取得（自動リトライ付）"""
+def get_all_open_meteo(resorts):
+    """全スキー場の気象データをOpen-Meteoから1回の通信で一括取得"""
+    lats = ",".join(str(r["lat"]) for r in resorts)
+    lons = ",".join(str(r["lon"]) for r in resorts)
+    elevs = ",".join(str(r["elevation"]) for r in resorts)
     url = (
         f"https://api.open-meteo.com/v1/forecast?"
-        f"latitude={lat}&longitude={lon}&elevation={elevation}"
+        f"latitude={lats}&longitude={lons}&elevation={elevs}"
         f"&hourly=snowfall,temperature_2m&timezone=Asia%2FTokyo&forecast_days=2"
     )
+    now_str = datetime.now(JST).strftime("%Y-%m-%dT%H:00")
     for attempt in range(3):
         try:
             res = requests.get(url, timeout=30)
             res.raise_for_status()
-            data = res.json()["hourly"]
-
-            now_str = datetime.now(JST).strftime("%Y-%m-%dT%H:00")
-            idx = data["time"].index(now_str) if now_str in data["time"] else 0
-
-            snow_24h = sum(x for x in data["snowfall"][idx : idx + 24] if x is not None)
-            temp_now = data["temperature_2m"][idx]
-            return f"{snow_24h:.1f} cm", f"{temp_now:.1f} ℃"
+            data_list = res.json()
+            if isinstance(data_list, dict):
+                data_list = [data_list]
+            weather_results = []
+            for item in data_list:
+                hourly = item["hourly"]
+                idx = hourly["time"].index(now_str) if now_str in hourly["time"] else 0
+                snow_24h = sum(x for x in hourly["snowfall"][idx : idx + 24] if x is not None)
+                temp_now = hourly["temperature_2m"][idx]
+                weather_results.append((f"{snow_24h:.1f} cm", f"{temp_now:.1f} ℃"))
+            print("Open-Meteo batch fetch succeeded.")
+            return weather_results
         except Exception as e:
-            print(f"Open-Meteo retry {attempt + 1}/3: {e}")
-            time.sleep(2)
-    return "取得不可", "取得不可"
+            print(f"Open-Meteo batch retry {attempt + 1}/3: {e}")
+            time.sleep(3)
+    return [("取得不可", "取得不可")] * len(resorts)
 
 
 def fetch_page_text(url):
@@ -106,20 +125,20 @@ def fetch_page_text(url):
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
             "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
         }
-        res = requests.get(url, headers=headers, timeout=20)
+        res = requests.get(url, headers=headers, timeout=15)
         res.raise_for_status()
         res.encoding = res.apparent_encoding
         html = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", res.text, flags=re.S | re.I)
         text = re.sub(r"<[^>]+>", " ", html)
         text = re.sub(r"\s+", " ", text).strip()
-        return text[:12000]
+        return text[:10000]
     except Exception as e:
         print(f"Fetch error ({url}): {e}")
         return ""
 
 
 def analyze_with_gemini(model_name, resort_name, page_text):
-    """Gemini APIで公式サイトテキストから最新情報をJSON抽出"""
+    """Gemini APIで公式サイトテキストから最新情報をJSON抽出（429リトライ付）"""
     fallback = {
         "status": "公式サイト参照",
         "snow_depth": "-",
@@ -144,25 +163,31 @@ def analyze_with_gemini(model_name, resort_name, page_text):
 テキスト:
 {page_text}
 """
-    try:
-        endpoint = f"https://generativelanguage.googleapis.com/v1beta/{model_name}:generateContent?key={GEMINI_API_KEY}"
-        payload = {
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"responseMimeType": "application/json"},
-        }
-        res = requests.post(endpoint, json=payload, timeout=30)
-        res.raise_for_status()
-        raw = res.json()["candidates"][0]["content"]["parts"][0]["text"]
-        parsed = json.loads(raw)
-        return {
-            "status": parsed.get("status") or "公式サイト参照",
-            "snow_depth": parsed.get("snow_depth") or "-",
-            "lifts": parsed.get("lifts") or "-",
-            "summary": parsed.get("summary") or "最新情報は公式サイトをご確認ください。",
-        }
-    except Exception as e:
-        print(f"Gemini error ({resort_name}): {e}")
-        return fallback
+    endpoint = f"https://generativelanguage.googleapis.com/v1beta/{model_name}:generateContent?key={GEMINI_API_KEY}"
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"responseMimeType": "application/json"},
+    }
+    for attempt in range(2):
+        try:
+            res = requests.post(endpoint, json=payload, timeout=30)
+            if res.status_code == 429:
+                print(f"Gemini 429 rate limit ({resort_name}), waiting 15s...")
+                time.sleep(15)
+                continue
+            res.raise_for_status()
+            raw = res.json()["candidates"][0]["content"]["parts"][0]["text"]
+            parsed = json.loads(raw)
+            return {
+                "status": parsed.get("status") or "公式サイト参照",
+                "snow_depth": parsed.get("snow_depth") or "-",
+                "lifts": parsed.get("lifts") or "-",
+                "summary": parsed.get("summary") or "最新情報は公式サイトをご確認ください。",
+            }
+        except Exception as e:
+            print(f"Gemini error ({resort_name}): {e}")
+            break
+    return fallback
 
 
 def get_badge_color(status):
@@ -245,10 +270,10 @@ def update_wordpress_post(post_id, html_content):
 
 def main():
     model_name = get_available_gemini_model()
+    weather_list = get_all_open_meteo(RESORTS)
     results = []
-    for r in RESORTS:
+    for r, (snow_24h, temp) in zip(RESORTS, weather_list):
         print(f"Processing: {r['name']}...")
-        snow_24h, temp = get_open_meteo(r["lat"], r["lon"], r["elevation"])
         page_text = fetch_page_text(r["url"])
         info = analyze_with_gemini(model_name, r["name"], page_text)
         results.append({
@@ -257,7 +282,7 @@ def main():
             "temp": temp,
             **info,
         })
-        time.sleep(2)
+        time.sleep(4)  # 無料枠（15回/分）に収める間隔
 
     updated_str = datetime.now(JST).strftime("%Y年%m月%d日 %H:%M")
     html = build_html(results, updated_str)
