@@ -21,12 +21,34 @@ WP_APP_PASSWORD = os.environ["WP_APP_PASSWORD"]
 GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
 
 JST = timezone(timedelta(hours=9))
+WEEKDAYS_JA = ["月", "火", "水", "木", "金", "土", "日"]
 SNOW_KEYWORDS = ("積雪", "リフト", "滑走", "運行", "営業", "cm", "コース")
 
 
 def load_resorts():
     with open(RESORTS_FILE, "r", encoding="utf-8") as f:
         return json.load(f)
+
+
+def wmo_to_icon(code):
+    """WMO天気コードを絵文字アイコンに変換"""
+    if code is None:
+        return "☁️"
+    if code == 0:
+        return "☀️"
+    if code in (1, 2):
+        return "⛅"
+    if code == 3:
+        return "☁️"
+    if code in (45, 48):
+        return "🌫️"
+    if code in (71, 73, 75, 77, 85, 86):
+        return "❄️"
+    if code in (51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82):
+        return "🌧️"
+    if code in (95, 96, 99):
+        return "⛈️"
+    return "☁️"
 
 
 def get_available_gemini_model():
@@ -67,9 +89,15 @@ def get_available_gemini_model():
 
 
 def get_all_open_meteo(resorts):
-    """50スキー場ずつまとめてOpen-Meteoから気象データを取得"""
+    """50スキー場ずつまとめてOpen-Meteoから気象データ（現在・推定積雪・7日間予報）を取得"""
     now_str = datetime.now(JST).strftime("%Y-%m-%dT%H:00")
     all_results = []
+    empty_weather = {
+        "snow_24h": "取得不可",
+        "temp": "取得不可",
+        "est_snow_depth_cm": 0,
+        "weekly": [],
+    }
 
     for i in range(0, len(resorts), METEO_BATCH_SIZE):
         batch = resorts[i : i + METEO_BATCH_SIZE]
@@ -79,7 +107,9 @@ def get_all_open_meteo(resorts):
         url = (
             f"https://api.open-meteo.com/v1/forecast?"
             f"latitude={lats}&longitude={lons}&elevation={elevs}"
-            f"&hourly=snowfall,temperature_2m&timezone=Asia%2FTokyo&forecast_days=2"
+            f"&hourly=snowfall,temperature_2m,snow_depth"
+            f"&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum"
+            f"&timezone=Asia%2FTokyo&forecast_days=7"
         )
         batch_ok = False
         for attempt in range(3):
@@ -90,18 +120,49 @@ def get_all_open_meteo(resorts):
                 if isinstance(data_list, dict):
                     data_list = [data_list]
                 for item in data_list:
-                    hourly = item["hourly"]
-                    idx = hourly["time"].index(now_str) if now_str in hourly["time"] else 0
-                    snow_24h = sum(x for x in hourly["snowfall"][idx : idx + 24] if x is not None)
-                    temp_now = hourly["temperature_2m"][idx]
-                    all_results.append((f"{snow_24h:.1f} cm", f"{temp_now:.1f} ℃"))
+                    hourly = item.get("hourly", {})
+                    times = hourly.get("time", [])
+                    idx = times.index(now_str) if now_str in times else 0
+
+                    snow_list = hourly.get("snowfall", [])
+                    snow_24h = sum(x for x in snow_list[idx : idx + 24] if x is not None)
+                    temp_now = hourly.get("temperature_2m", [0])[idx]
+                    depth_m = hourly.get("snow_depth", [0])[idx] or 0
+                    est_depth_cm = int(round(depth_m * 100))
+
+                    # 7日間の日別予報
+                    daily = item.get("daily", {})
+                    d_times = daily.get("time", [])
+                    d_codes = daily.get("weather_code", [])
+                    d_tmax = daily.get("temperature_2m_max", [])
+                    d_tmin = daily.get("temperature_2m_min", [])
+                    d_snow = daily.get("snowfall_sum", [])
+
+                    weekly = []
+                    for dt_s, code, tmax, tmin, sn in zip(d_times, d_codes, d_tmax, d_tmin, d_snow):
+                        dt_obj = datetime.strptime(dt_s, "%Y-%m-%d")
+                        label = f"{dt_obj.month}/{dt_obj.day}({WEEKDAYS_JA[dt_obj.weekday()]})"
+                        sn_val = sn or 0.0
+                        weekly.append({
+                            "date": label,
+                            "icon": wmo_to_icon(code),
+                            "snow": f"{sn_val:.0f}cm" if sn_val >= 1 else "-",
+                            "temp": f"{tmax:.0f}°/{tmin:.0f}°" if (tmax is not None and tmin is not None) else "-",
+                        })
+
+                    all_results.append({
+                        "snow_24h": f"{snow_24h:.1f} cm",
+                        "temp": f"{temp_now:.1f} ℃" if temp_now is not None else "-",
+                        "est_snow_depth_cm": est_depth_cm,
+                        "weekly": weekly,
+                    })
                 batch_ok = True
                 break
             except Exception as e:
                 print(f"Open-Meteo batch {i} retry {attempt + 1}/3: {e}")
                 time.sleep(3)
         if not batch_ok:
-            all_results.extend([("取得不可", "取得不可")] * len(batch))
+            all_results.extend([dict(empty_weather) for _ in batch])
         time.sleep(1)
 
     print(f"Open-Meteo fetched {len(all_results)} resorts.")
@@ -259,6 +320,22 @@ def analyze_batch_with_gemini(model_name, batch_items):
     return results_map
 
 
+def resolve_snow_depth(official_val, est_cm):
+    """公式積雪量が取得できない場合のみ気象推定値で補完"""
+    val = (official_val or "").strip()
+    is_missing = (
+        not val
+        or val in ("-", "－", "不明", "なし", "N/A")
+        or "参照" in val
+        or "確認" in val
+    )
+    if is_missing:
+        if est_cm and est_cm > 0:
+            return f'{est_cm} cm<span class="sm-est-tag">(気象推定)</span>'
+        return "-"
+    return val
+
+
 def get_badge_color(status):
     if "全面" in status:
         return "#16a34a"  # 緑
@@ -270,7 +347,7 @@ def get_badge_color(status):
 
 
 def build_html(results, updated_str):
-    """エリア切り替えバッジ・検索UI・レスポンシブカード一覧HTMLを生成"""
+    """エリア切り替えバッジ・検索UI・週間予報折りたたみ付きカード一覧HTMLを生成"""
     areas = []
     area_counts = {}
     for r in results:
@@ -307,7 +384,17 @@ def build_html(results, updated_str):
         ".sm-metric{background:#f8fafc;border-radius:6px;padding:8px 10px;}"
         ".sm-metric-label{font-size:11px;color:#64748b;display:block;}"
         ".sm-metric-val{font-size:15px;font-weight:700;color:#0f172a;}"
-        ".sm-summary{font-size:12.5px;color:#475569;margin:0;line-height:1.5;border-top:1px solid #f1f5f9;padding-top:10px;}"
+        ".sm-est-tag{display:block;font-size:10px;font-weight:500;color:#64748b;margin-top:1px;}"
+        ".sm-summary{font-size:12.5px;color:#475569;margin:0 0 10px;line-height:1.5;border-top:1px solid #f1f5f9;padding-top:10px;}"
+        ".sm-fc-details{border-top:1px solid #f1f5f9;padding-top:8px;font-size:12px;}"
+        ".sm-fc-details summary{cursor:pointer;font-weight:600;color:#2563eb;list-style:none;display:flex;justify-content:space-between;align-items:center;}"
+        ".sm-fc-details summary::-webkit-details-marker{display:none;}"
+        ".sm-fc-details summary::after{content:'▾';font-size:11px;}"
+        ".sm-fc-details[open] summary::after{content:'▴';}"
+        ".sm-fc-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;}"
+        ".sm-fc-table td{padding:4px 2px;border-bottom:1px solid #f1f5f9;text-align:center;}"
+        ".sm-fc-table td:first-child{text-align:left;color:#475569;font-weight:600;}"
+        ".sm-fc-snow{color:#0284c7;font-weight:700;}"
         "</style>"
     )
 
@@ -323,18 +410,30 @@ def build_html(results, updated_str):
     for r in results:
         color = get_badge_color(r["status"])
         is_full = "1" if "全面" in r["status"] else "0"
+        snow_display = resolve_snow_depth(r["snow_depth"], r.get("est_snow_depth_cm", 0))
+
+        fc_rows = "".join(
+            f'<tr><td>{d["date"]}</td><td>{d["icon"]}</td><td class="sm-fc-snow">{d["snow"]}</td><td>{d["temp"]}</td></tr>'
+            for d in r.get("weekly", [])
+        )
+        fc_html = (
+            f'<details class="sm-fc-details"><summary>週間予報を見る（降雪・気温）</summary>'
+            f'<table class="sm-fc-table"><tbody>{fc_rows}</tbody></table></details>'
+            if fc_rows else ""
+        )
+
         cards_html.append(
             f'<div class="sm-snow-card" data-area="{r["area"]}" data-name="{r["name"].lower()}" data-full="{is_full}">'
             f'<div>'
             f'<div class="sm-card-meta"><span class="sm-card-area">{r["area"]}</span><span class="sm-badge" style="background:{color};">{r["status"]}</span></div>'
             f'<h3 class="sm-resort-name"><a href="{r["url"]}" target="_blank" rel="noopener noreferrer">{r["name"]}</a></h3>'
             f'<div class="sm-metrics">'
-            f'<div class="sm-metric"><span class="sm-metric-label">公式積雪量</span><span class="sm-metric-val">{r["snow_depth"]}</span></div>'
+            f'<div class="sm-metric"><span class="sm-metric-label">積雪量</span><span class="sm-metric-val">{snow_display}</span></div>'
             f'<div class="sm-metric"><span class="sm-metric-label">リフト運行</span><span class="sm-metric-val">{r["lifts"]}</span></div>'
             f'<div class="sm-metric"><span class="sm-metric-label">24h降雪予報</span><span class="sm-metric-val">{r["snow_24h"]}</span></div>'
             f'<div class="sm-metric"><span class="sm-metric-label">山頂付近気温</span><span class="sm-metric-val">{r["temp"]}</span></div>'
             f'</div></div>'
-            f'<p class="sm-summary">{r["summary"]}</p>'
+            f'<div><p class="sm-summary">{r["summary"]}</p>{fc_html}</div>'
             f'</div>'
         )
 
@@ -401,12 +500,14 @@ def main():
     pw_texts = fetch_with_playwright(pw_targets)
 
     enriched_items = []
-    for r, (snow_24h, temp), fast_t in zip(resorts, weather_list, fast_texts):
+    for r, w, fast_t in zip(resorts, weather_list, fast_texts):
         final_text = pw_texts.get(r["name"]) or fast_t
         enriched_items.append({
             **r,
-            "snow_24h": snow_24h,
-            "temp": temp,
+            "snow_24h": w["snow_24h"],
+            "temp": w["temp"],
+            "est_snow_depth_cm": w["est_snow_depth_cm"],
+            "weekly": w["weekly"],
             "page_text": final_text,
         })
 
