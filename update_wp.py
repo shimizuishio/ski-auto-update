@@ -293,7 +293,8 @@ def analyze_batch_with_gemini(model_name, batch_items):
     prompt = f"""
 以下は複数のスキー場公式サイトまたはゲレンデ情報ページから取得したテキストです。
 各スキー場ごとに最新の滑走・積雪・リフト運行情報を抽出し、必ず以下のJSON配列形式のみで返してください（マークダウンや説明文は不要）。
-※「運行」「運転中」「営業中」のリフトが1本でも確認できれば、statusは「一部滑走可」または「全面滑走可」とし、liftsに運行本数（例: 1/7本）を記載してください。
+※営業開始前の時間帯に取得している場合があるため、「運行」「運転中」「営業中」に加えて、「運行待ち」「運行予定」「準備中」「待機中」（本日運行予定時間が記載されているもの）もすべて「運行リフト」としてカウントしてください（「運休」「終日運休」「停止」は除く）。
+※上記に該当するリフトが1本でも確認できれば、statusは「一部滑走可」または「全面滑走可」とし、liftsに運行本数（例: 12/15本）を記載してください。
 情報がどうしても読み取れない項目のみ「-」または「公式サイト参照」としてください。
 
 [
@@ -532,128 +533,4 @@ def build_html(results, updated_str):
         # 駐車場・アクセス・施設ガイド折りたたみ（注記付き）
         guide_items = []
         if r.get("parking"):
-            guide_items.append(f'<li><span class="sm-guide-k">🅿️ 駐車場：</span>{r["parking"]}</li>')
-        guide_items.append(f'<li><span class="sm-guide-k">🚗 道路目安：</span>{road_detail}</li>')
-        if nighter_val:
-            guide_items.append(f'<li><span class="sm-guide-k">🌙 ナイター：</span>{nighter_val}</li>')
-        if onsen_val:
-            guide_items.append(f'<li><span class="sm-guide-k">♨️ 温泉：</span>{onsen_val}</li>')
-        if r.get("feature"):
-            guide_items.append(f'<li><span class="sm-guide-k">⛷️ 特徴：</span>{r["feature"]}</li>')
-        guide_html = (
-            f'<details class="sm-fc-details"><summary>🅿️ 駐車場・温泉・施設ガイド</summary>'
-            f'<ul class="sm-guide-list">{"".join(guide_items)}</ul>'
-            f'<p class="sm-guide-note">※駐車料金・ナイター営業・施設情報は変動する場合があるため、来場前に公式サイトをご確認ください。</p>'
-            f'</details>'
-        )
-
-        cards_html.append(
-            f'<div class="sm-snow-card" style="border-top-color:{color};" data-area="{r["area"]}" data-name="{r["name"].lower()}" data-full="{is_full}" data-powder="{is_powder_attr}">'
-            f'<div>'
-            f'<div class="sm-card-meta"><span class="sm-card-area" style="background:{area_bg};color:{area_fg};">{r["area"]}</span><div class="sm-card-badges">{powder_badge_html}<span class="sm-badge" style="background:{color};">{r["status"]}</span></div></div>'
-            f'<h3 class="sm-resort-name"><a href="{r["url"]}" target="_blank" rel="noopener noreferrer">{r["name"]}</a></h3>'
-            f'{tags_html}'
-            f'<div class="sm-metrics">'
-            f'<div class="sm-metric"><span class="sm-metric-label">積雪量</span><span class="sm-metric-val">{snow_display}</span></div>'
-            f'<div class="sm-metric"><span class="sm-metric-label">リフト運行</span><span class="sm-metric-val">{lifts_display}</span></div>'
-            f'<div class="{snow24_cls}"><span class="sm-metric-label">24h降雪予報</span><span class="sm-metric-val">{snow24_val}</span></div>'
-            f'<div class="sm-metric"><span class="sm-metric-label">山頂付近気温</span><span class="sm-metric-val">{r["temp"]}</span></div>'
-            f'</div></div>'
-            f'<div><p class="sm-summary">{r["summary"]}</p>{fc_html}{guide_html}</div>'
-            f'</div>'
-        )
-
-    js = (
-        "<script>"
-        "document.addEventListener('DOMContentLoaded',function(){"
-        "var w=document.querySelector('.sm-snow-wrap');if(!w)return;"
-        "var btns=w.querySelectorAll('.sm-area-btn'),cards=w.querySelectorAll('.sm-snow-card'),"
-        "si=w.querySelector('.sm-search-input'),fc=w.querySelector('.sm-full-only'),"
-        "pc=w.querySelector('.sm-powder-only'),ce=w.querySelector('.sm-result-count'),ca='ALL';"
-        "function f(){var q=(si.value||'').trim().toLowerCase(),fo=fc.checked,po=pc.checked,v=0;"
-        "cards.forEach(function(c){var s=(ca==='ALL'||c.dataset.area===ca)&&(!q||c.dataset.name.indexOf(q)!==-1)&&(!fo||c.dataset.full==='1')&&(!po||c.dataset.powder==='1');"
-        "c.style.display=s?'':'none';if(s)v++;});ce.textContent=v+'件表示中';}"
-        "btns.forEach(function(b){b.addEventListener('click',function(){"
-        "btns.forEach(function(x){x.classList.remove('is-active');});b.classList.add('is-active');ca=b.dataset.area;f();});});"
-        "si.addEventListener('input',f);fc.addEventListener('change',f);pc.addEventListener('change',f);"
-        "});"
-        "</script>"
-    )
-
-    return (
-        "<!-- wp:html -->\n"
-        f"{css}"
-        '<div class="sm-snow-wrap">'
-        '<div class="sm-filter-panel">'
-        f'<div class="sm-panel-top"><div class="sm-panel-title">⛷️ 全国ゲレンデ積雪・運行速報</div><div class="sm-snow-updated">最終更新：{updated_str}（毎日自動更新）</div></div>'
-        f'<div class="sm-area-badges">{"".join(badge_buttons)}</div>'
-        '<div class="sm-controls-row">'
-        '<input type="text" class="sm-search-input" placeholder="スキー場名で検索（例：白馬、志賀、ニセコ）">'
-        '<div class="sm-check-group">'
-        '<label class="sm-check-label"><input type="checkbox" class="sm-full-only"> 全面滑走可のみ</label>'
-        '<label class="sm-check-label"><input type="checkbox" class="sm-powder-only"> ❄️ パウダー予報のみ</label>'
-        '</div>'
-        f'<span class="sm-result-count">{len(results)}件表示中</span>'
-        '</div></div>'
-        f'<div class="sm-snow-grid">{"".join(cards_html)}</div>'
-        '</div>'
-        f"{js}\n"
-        "<!-- /wp:html -->"
-    )
-
-
-def update_wordpress_post(post_id, html_content):
-    endpoint = f"{WP_URL}/wp-json/wp/v2/posts/{post_id}"
-    res = requests.post(
-        endpoint,
-        auth=(WP_USER, WP_APP_PASSWORD),
-        json={"content": html_content},
-        timeout=30,
-    )
-    res.raise_for_status()
-    log(f"WordPress post {post_id} updated successfully.")
-
-
-def main():
-    resorts = load_resorts()
-    model_name = get_available_gemini_model()
-    weather_list = get_all_open_meteo(resorts)
-
-    log("Fetching resort websites (fast pass)...")
-    with ThreadPoolExecutor(max_workers=8) as executor:
-        fast_texts = list(executor.map(lambda r: fetch_page_text_fast(get_target_url(r)), resorts))
-
-    pw_targets = [r for r, t in zip(resorts, fast_texts) if needs_playwright(r, t)]
-    pw_texts = fetch_with_playwright(pw_targets)
-
-    enriched_items = []
-    for r, w, fast_t in zip(resorts, weather_list, fast_texts):
-        final_text = pw_texts.get(r["name"]) or fast_t
-        enriched_items.append({
-            **r,
-            "snow_24h": w["snow_24h"],
-            "snow_24h_num": w["snow_24h_num"],
-            "temp": w["temp"],
-            "temp_num": w["temp_num"],
-            "est_snow_depth_cm": w["est_snow_depth_cm"],
-            "weekly": w["weekly"],
-            "page_text": final_text,
-        })
-
-    results = []
-    for i in range(0, len(enriched_items), GEMINI_BATCH_SIZE):
-        batch = enriched_items[i : i + GEMINI_BATCH_SIZE]
-        log(f"Analyzing batch {i // GEMINI_BATCH_SIZE + 1} ({len(batch)} resorts)...")
-        parsed_map = analyze_batch_with_gemini(model_name, batch)
-        for item in batch:
-            info = parsed_map[item["name"]]
-            results.append({**item, **info})
-        time.sleep(4)
-
-    updated_str = datetime.now(JST).strftime("%Y年%m月%d日 %H:%M")
-    html = build_html(results, updated_str)
-    update_wordpress_post(TARGET_POST_ID, html)
-
-
-if __name__ == "__main__":
-    main()
+            guide_items.append(f'<li><span class="sm-
