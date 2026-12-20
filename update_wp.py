@@ -23,7 +23,7 @@ RESORTS = [
     {"area": "北海道", "name": "ニセコ東急 グラン・ヒラフ", "lat": 42.8622, "lon": 140.7042, "elevation": 1200, "url": "https://www.grand-hirafu.jp/snow/status/"},
     {"area": "北海道", "name": "ルスツリゾート", "lat": 42.7536, "lon": 140.8964, "elevation": 994, "url": "https://rusutsu.com/snow-and-weather-report/"},
     {"area": "北海道", "name": "富良野スキー場", "lat": 43.3328, "lon": 142.3578, "elevation": 1074, "url": "https://www.princehotels.co.jp/ski/furano/winter/coursemap/"},
-    {"area": "北海道", "name": "キロロスノーワールド", "lat": 43.0714, "lon": 140.9886, "elevation": 1180, "url": "https://www.kiroro.co.jp/ja/snow-report/"},
+    {"area": "北海道", "name": "キロロスノーワールド", "lat": 43.0714, "lon": 140.9886, "elevation": 1180, "url": "https://www.kiroro.co.jp/ja/"},
     {"area": "北海道", "name": "星野リゾート トマム", "lat": 43.0631, "lon": 142.6317, "elevation": 1239, "url": "https://www.snowtomamu.jp/winter/ski/guide/"},
     # 東北
     {"area": "東北", "name": "安比高原スキー場", "lat": 40.0025, "lon": 140.9708, "elevation": 1304, "url": "https://www.appi.co.jp/ski/"},
@@ -47,34 +47,66 @@ RESORTS = [
 ]
 
 
-def get_open_meteo(lat, lon, elevation):
-    """Open-Meteoから今後24時間の降雪予報(cm)と現在の山頂気温(℃)を取得"""
+def get_available_gemini_model():
+    """利用可能な最新のGemini Flashモデルを自動検出"""
     try:
-        url = (
-            f"https://api.open-meteo.com/v1/forecast?"
-            f"latitude={lat}&longitude={lon}&elevation={elevation}"
-            f"&hourly=snowfall,temperature_2m&timezone=Asia%2FTokyo&forecast_days=2"
+        res = requests.get(
+            f"https://generativelanguage.googleapis.com/v1beta/models?key={GEMINI_API_KEY}",
+            timeout=20,
         )
-        res = requests.get(url, timeout=15)
         res.raise_for_status()
-        data = res.json()["hourly"]
-
-        now_str = datetime.now(JST).strftime("%Y-%m-%dT%H:00")
-        idx = data["time"].index(now_str) if now_str in data["time"] else 0
-
-        snow_24h = sum(x for x in data["snowfall"][idx : idx + 24] if x is not None)
-        temp_now = data["temperature_2m"][idx]
-        return f"{snow_24h:.1f} cm", f"{temp_now:.1f} ℃"
+        models = res.json().get("models", [])
+        candidates = [
+            m["name"]
+            for m in models
+            if "generateContent" in m.get("supportedGenerationMethods", [])
+            and "flash" in m["name"].lower()
+            and "lite" not in m["name"].lower()
+            and "thinking" not in m["name"].lower()
+        ]
+        if candidates:
+            # 安定版・最新系を優先して選択
+            selected = sorted(candidates)[-1]
+            print(f"Selected Gemini model: {selected}")
+            return selected
     except Exception as e:
-        print(f"Open-Meteo error: {e}")
-        return "取得不可", "取得不可"
+        print(f"Model list error: {e}")
+    return "models/gemini-2.0-flash"
+
+
+def get_open_meteo(lat, lon, elevation):
+    """Open-Meteoから今後24時間の降雪予報(cm)と現在の山頂気温(℃)を取得（自動リトライ付）"""
+    url = (
+        f"https://api.open-meteo.com/v1/forecast?"
+        f"latitude={lat}&longitude={lon}&elevation={elevation}"
+        f"&hourly=snowfall,temperature_2m&timezone=Asia%2FTokyo&forecast_days=2"
+    )
+    for attempt in range(3):
+        try:
+            res = requests.get(url, timeout=30)
+            res.raise_for_status()
+            data = res.json()["hourly"]
+
+            now_str = datetime.now(JST).strftime("%Y-%m-%dT%H:00")
+            idx = data["time"].index(now_str) if now_str in data["time"] else 0
+
+            snow_24h = sum(x for x in data["snowfall"][idx : idx + 24] if x is not None)
+            temp_now = data["temperature_2m"][idx]
+            return f"{snow_24h:.1f} cm", f"{temp_now:.1f} ℃"
+        except Exception as e:
+            print(f"Open-Meteo retry {attempt + 1}/3: {e}")
+            time.sleep(2)
+    return "取得不可", "取得不可"
 
 
 def fetch_page_text(url):
     """公式サイトのHTMLからテキストのみを軽量抽出"""
     try:
-        headers = {"User-Agent": "Mozilla/5.0 (compatible; SkiMagazineBot/1.0)"}
-        res = requests.get(url, headers=headers, timeout=15)
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
+        }
+        res = requests.get(url, headers=headers, timeout=20)
         res.raise_for_status()
         res.encoding = res.apparent_encoding
         html = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", res.text, flags=re.S | re.I)
@@ -86,7 +118,7 @@ def fetch_page_text(url):
         return ""
 
 
-def analyze_with_gemini(resort_name, page_text):
+def analyze_with_gemini(model_name, resort_name, page_text):
     """Gemini APIで公式サイトテキストから最新情報をJSON抽出"""
     fallback = {
         "status": "公式サイト参照",
@@ -113,7 +145,7 @@ def analyze_with_gemini(resort_name, page_text):
 {page_text}
 """
     try:
-        endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
+        endpoint = f"https://generativelanguage.googleapis.com/v1beta/{model_name}:generateContent?key={GEMINI_API_KEY}"
         payload = {
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"responseMimeType": "application/json"},
@@ -212,19 +244,20 @@ def update_wordpress_post(post_id, html_content):
 
 
 def main():
+    model_name = get_available_gemini_model()
     results = []
     for r in RESORTS:
         print(f"Processing: {r['name']}...")
         snow_24h, temp = get_open_meteo(r["lat"], r["lon"], r["elevation"])
         page_text = fetch_page_text(r["url"])
-        info = analyze_with_gemini(r["name"], page_text)
+        info = analyze_with_gemini(model_name, r["name"], page_text)
         results.append({
             **r,
             "snow_24h": snow_24h,
             "temp": temp,
             **info,
         })
-        time.sleep(2)  # APIレート制限対策
+        time.sleep(2)
 
     updated_str = datetime.now(JST).strftime("%Y年%m月%d日 %H:%M")
     html = build_html(results, updated_str)
