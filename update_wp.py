@@ -3,12 +3,16 @@ import re
 import json
 import time
 from datetime import datetime, timezone, timedelta
+from concurrent.futures import ThreadPoolExecutor
 import requests
 
 # ==========================================
-# 設定：一覧を表示するWordPressの投稿ID
+# 設定
 # ==========================================
 TARGET_POST_ID = 4135
+RESORTS_FILE = "resorts.json"
+METEO_BATCH_SIZE = 50   # Open-Meteoの1回あたりの取得件数
+GEMINI_BATCH_SIZE = 5   # Geminiで1回にまとめて解析する件数
 
 WP_URL = os.environ["WP_URL"].rstrip("/")
 WP_USER = os.environ["WP_USER"]
@@ -17,37 +21,10 @@ GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
 
 JST = timezone(timedelta(hours=9))
 
-# 全国主要23スキー場リスト
-RESORTS = [
-    # 北海道
-    {"area": "北海道", "name": "ニセコ東急 グラン・ヒラフ", "lat": 42.8622, "lon": 140.7042, "elevation": 1200, "url": "https://www.grand-hirafu.jp/snow/status/"},
-    {"area": "北海道", "name": "ルスツリゾート", "lat": 42.7536, "lon": 140.8964, "elevation": 994, "url": "https://rusutsu.com/snow-and-weather-report/"},
-    {"area": "北海道", "name": "富良野スキー場", "lat": 43.3328, "lon": 142.3578, "elevation": 1074, "url": "https://www.princehotels.co.jp/ski/furano/winter/coursemap/"},
-    {"area": "北海道", "name": "キロロスノーワールド", "lat": 43.0714, "lon": 140.9886, "elevation": 1180, "url": "https://www.kiroro.co.jp/ja/"},
-    {"area": "北海道", "name": "星野リゾート トマム", "lat": 43.0631, "lon": 142.6317, "elevation": 1239, "url": "https://www.snowtomamu.jp/winter/ski/guide/"},
-    # 東北
-    {"area": "東北", "name": "安比高原スキー場", "lat": 40.0025, "lon": 140.9708, "elevation": 1304, "url": "https://www.appi.co.jp/ski/"},
-    {"area": "東北", "name": "蔵王温泉スキー場", "lat": 38.1683, "lon": 140.3975, "elevation": 1661, "url": "https://zaomountainresort.com/ski/"},
-    {"area": "東北", "name": "夏油高原スキー場", "lat": 39.2186, "lon": 140.8858, "elevation": 1070, "url": "https://www.getokogen.com/winter/"},
-    {"area": "東北", "name": "星野リゾート ネコマ マウンテン", "lat": 37.6019, "lon": 140.0239, "elevation": 1390, "url": "https://www.nekoma.co.jp/"},
-    # 新潟・群馬
-    {"area": "新潟・群馬", "name": "苗場スキー場", "lat": 36.7917, "lon": 138.7844, "elevation": 1789, "url": "https://www.princehotels.co.jp/ski/naeba/winter/coursemap/"},
-    {"area": "新潟・群馬", "name": "かぐらスキー場", "lat": 36.8778, "lon": 138.7328, "elevation": 1845, "url": "https://www.princehotels.co.jp/ski/kagura/winter/coursemap/"},
-    {"area": "新潟・群馬", "name": "GALA湯沢スキー場", "lat": 36.9508, "lon": 138.7994, "elevation": 1181, "url": "https://gala.co.jp/winter/"},
-    {"area": "新潟・群馬", "name": "妙高杉ノ原スキー場", "lat": 36.8472, "lon": 138.1656, "elevation": 1855, "url": "https://www.princehotels.co.jp/ski/myoko/winter/coursemap/"},
-    {"area": "新潟・群馬", "name": "川場スキー場", "lat": 36.7589, "lon": 139.1153, "elevation": 1870, "url": "https://www.kawaba.co.jp/snow/"},
-    # 長野
-    {"area": "長野", "name": "白馬八方尾根スキー場", "lat": 36.7019, "lon": 137.8364, "elevation": 1830, "url": "https://www.happo-one.jp/gelande/condition/"},
-    {"area": "長野", "name": "エイブル白馬五竜スキー場", "lat": 36.6631, "lon": 137.8386, "elevation": 1676, "url": "https://www.hakubagoryu.jp/ski/gelande/slope-conditions/"},
-    {"area": "長野", "name": "Hakuba47", "lat": 36.6744, "lon": 137.8350, "elevation": 1614, "url": "https://hakuba47.co.jp/ja/mountain-report/"},
-    {"area": "長野", "name": "野沢温泉スキー場", "lat": 36.9219, "lon": 138.4519, "elevation": 1650, "url": "https://nozawaski.com/winter/course/"},
-    {"area": "長野", "name": "志賀高原 横手山・渋峠スキー場", "lat": 36.6708, "lon": 138.5269, "elevation": 2307, "url": "https://shigakogen-ski.or.jp/lift/yokoteyama-shibutoge/"},
-    {"area": "長野", "name": "志賀高原 熊の湯スキー場", "lat": 36.6875, "lon": 138.5089, "elevation": 1960, "url": "https://shigakogen-ski.or.jp/lift/kumanoyu/"},
-    {"area": "長野", "name": "志賀高原 焼額山スキー場", "lat": 36.7525, "lon": 138.5169, "elevation": 2000, "url": "https://www.princehotels.co.jp/ski/shiga/winter/coursemap/"},
-    {"area": "長野", "name": "軽井沢プリンスホテルスキー場", "lat": 36.3389, "lon": 138.6378, "elevation": 1155, "url": "https://www.princehotels.co.jp/ski/karuizawa/winter/coursemap/"},
-    # 岐阜・関西
-    {"area": "岐阜・関西", "name": "高鷲スノーパーク", "lat": 35.9839, "lon": 136.8856, "elevation": 1550, "url": "https://www.takasu.gr.jp/"},
-]
+
+def load_resorts():
+    with open(RESORTS_FILE, "r", encoding="utf-8") as f:
+        return json.load(f)
 
 
 def get_available_gemini_model():
@@ -74,7 +51,6 @@ def get_available_gemini_model():
             if p in available:
                 print(f"Selected Gemini model: {p}")
                 return p
-        # フォールバック：preview / exp / omni を除いたflashモデル
         stable_flash = [
             name for name in sorted(available)
             if "flash" in name.lower()
@@ -89,36 +65,45 @@ def get_available_gemini_model():
 
 
 def get_all_open_meteo(resorts):
-    """全スキー場の気象データをOpen-Meteoから1回の通信で一括取得"""
-    lats = ",".join(str(r["lat"]) for r in resorts)
-    lons = ",".join(str(r["lon"]) for r in resorts)
-    elevs = ",".join(str(r["elevation"]) for r in resorts)
-    url = (
-        f"https://api.open-meteo.com/v1/forecast?"
-        f"latitude={lats}&longitude={lons}&elevation={elevs}"
-        f"&hourly=snowfall,temperature_2m&timezone=Asia%2FTokyo&forecast_days=2"
-    )
+    """50スキー場ずつまとめてOpen-Meteoから気象データを取得"""
     now_str = datetime.now(JST).strftime("%Y-%m-%dT%H:00")
-    for attempt in range(3):
-        try:
-            res = requests.get(url, timeout=30)
-            res.raise_for_status()
-            data_list = res.json()
-            if isinstance(data_list, dict):
-                data_list = [data_list]
-            weather_results = []
-            for item in data_list:
-                hourly = item["hourly"]
-                idx = hourly["time"].index(now_str) if now_str in hourly["time"] else 0
-                snow_24h = sum(x for x in hourly["snowfall"][idx : idx + 24] if x is not None)
-                temp_now = hourly["temperature_2m"][idx]
-                weather_results.append((f"{snow_24h:.1f} cm", f"{temp_now:.1f} ℃"))
-            print("Open-Meteo batch fetch succeeded.")
-            return weather_results
-        except Exception as e:
-            print(f"Open-Meteo batch retry {attempt + 1}/3: {e}")
-            time.sleep(3)
-    return [("取得不可", "取得不可")] * len(resorts)
+    all_results = []
+
+    for i in range(0, len(resorts), METEO_BATCH_SIZE):
+        batch = resorts[i : i + METEO_BATCH_SIZE]
+        lats = ",".join(str(r["lat"]) for r in batch)
+        lons = ",".join(str(r["lon"]) for r in batch)
+        elevs = ",".join(str(r["elevation"]) for r in batch)
+        url = (
+            f"https://api.open-meteo.com/v1/forecast?"
+            f"latitude={lats}&longitude={lons}&elevation={elevs}"
+            f"&hourly=snowfall,temperature_2m&timezone=Asia%2FTokyo&forecast_days=2"
+        )
+        batch_ok = False
+        for attempt in range(3):
+            try:
+                res = requests.get(url, timeout=30)
+                res.raise_for_status()
+                data_list = res.json()
+                if isinstance(data_list, dict):
+                    data_list = [data_list]
+                for item in data_list:
+                    hourly = item["hourly"]
+                    idx = hourly["time"].index(now_str) if now_str in hourly["time"] else 0
+                    snow_24h = sum(x for x in hourly["snowfall"][idx : idx + 24] if x is not None)
+                    temp_now = hourly["temperature_2m"][idx]
+                    all_results.append((f"{snow_24h:.1f} cm", f"{temp_now:.1f} ℃"))
+                batch_ok = True
+                break
+            except Exception as e:
+                print(f"Open-Meteo batch {i} retry {attempt + 1}/3: {e}")
+                time.sleep(3)
+        if not batch_ok:
+            all_results.extend([("取得不可", "取得不可")] * len(batch))
+        time.sleep(1)
+
+    print(f"Open-Meteo fetched {len(all_results)} resorts.")
+    return all_results
 
 
 def fetch_page_text(url):
@@ -134,37 +119,48 @@ def fetch_page_text(url):
         html = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", res.text, flags=re.S | re.I)
         text = re.sub(r"<[^>]+>", " ", html)
         text = re.sub(r"\s+", " ", text).strip()
-        return text[:10000]
+        return text[:4500]
     except Exception as e:
         print(f"Fetch error ({url}): {e}")
         return ""
 
 
-def analyze_with_gemini(model_name, resort_name, page_text):
-    """Gemini APIで公式サイトテキストから最新情報をJSON抽出（429リトライ付）"""
-    fallback = {
+def analyze_batch_with_gemini(model_name, batch_items):
+    """複数スキー場（最大5件）を1回のGemini API呼び出しでまとめて解析"""
+    default_info = {
         "status": "公式サイト参照",
         "snow_depth": "-",
         "lifts": "-",
         "summary": "最新情報は公式サイトをご確認ください。",
     }
-    if not page_text:
-        return fallback
+    results_map = {item["name"]: dict(default_info) for item in batch_items}
+
+    valid_items = [item for item in batch_items if item["page_text"]]
+    if not valid_items:
+        return results_map
+
+    blocks = []
+    for item in valid_items:
+        blocks.append(f"### スキー場名: {item['name']}\n{item['page_text']}")
+    combined_text = "\n\n".join(blocks)
 
     prompt = f"""
-以下は「{resort_name}」の公式サイトから取得したテキストです。
-最新の滑走・積雪情報を抽出し、必ず以下のJSON形式のみで返してください（マークダウンや説明文は不要）。
+以下は複数のスキー場公式サイトから取得したテキストです。
+各スキー場ごとに最新の滑走・積雪情報を抽出し、必ず以下のJSON配列形式のみで返してください（マークダウンや説明文は不要）。
 情報が読み取れない項目は「-」または「公式サイト参照」としてください。
 
-{{
-  "status": "全面滑走可 / 一部滑走可 / 滑走不可 / クローズ などの短い表現",
-  "snow_depth": "積雪量（例: 190 cm）",
-  "lifts": "運行リフト数（例: 12/15本）",
-  "summary": "雪質や天候・注意点などの30文字以内の簡潔な要約"
-}}
+[
+  {{
+    "name": "入力されたスキー場名と完全一致させる",
+    "status": "全面滑走可 / 一部滑走可 / 滑走不可 / クローズ などの短い表現",
+    "snow_depth": "積雪量（例: 190 cm）",
+    "lifts": "運行リフト数（例: 12/15本）",
+    "summary": "雪質や天候・注意点などの30文字以内の簡潔な要約"
+  }}
+]
 
 テキスト:
-{page_text}
+{combined_text}
 """
     endpoint = f"https://generativelanguage.googleapis.com/v1beta/{model_name}:generateContent?key={GEMINI_API_KEY}"
     payload = {
@@ -173,24 +169,29 @@ def analyze_with_gemini(model_name, resort_name, page_text):
     }
     for attempt in range(2):
         try:
-            res = requests.post(endpoint, json=payload, timeout=30)
+            res = requests.post(endpoint, json=payload, timeout=45)
             if res.status_code == 429:
-                print(f"Gemini 429 rate limit ({resort_name}), waiting 15s...")
+                print("Gemini 429 rate limit, waiting 15s...")
                 time.sleep(15)
                 continue
             res.raise_for_status()
             raw = res.json()["candidates"][0]["content"]["parts"][0]["text"]
-            parsed = json.loads(raw)
-            return {
-                "status": parsed.get("status") or "公式サイト参照",
-                "snow_depth": parsed.get("snow_depth") or "-",
-                "lifts": parsed.get("lifts") or "-",
-                "summary": parsed.get("summary") or "最新情報は公式サイトをご確認ください。",
-            }
+            parsed_list = json.loads(raw)
+            if isinstance(parsed_list, list):
+                for p in parsed_list:
+                    name = p.get("name")
+                    if name in results_map:
+                        results_map[name] = {
+                            "status": p.get("status") or "公式サイト参照",
+                            "snow_depth": p.get("snow_depth") or "-",
+                            "lifts": p.get("lifts") or "-",
+                            "summary": p.get("summary") or "最新情報は公式サイトをご確認ください。",
+                        }
+            return results_map
         except Exception as e:
-            print(f"Gemini error ({resort_name}): {e}")
+            print(f"Gemini batch error: {e}")
             break
-    return fallback
+    return results_map
 
 
 def get_badge_color(status):
@@ -204,19 +205,39 @@ def get_badge_color(status):
 
 
 def build_html(results, updated_str):
-    """エリア別のレスポンシブカード一覧HTMLを生成"""
+    """エリア切り替えバッジ・検索UI・レスポンシブカード一覧HTMLを生成"""
+    areas = []
+    area_counts = {}
+    for r in results:
+        a = r["area"]
+        if a not in area_counts:
+            areas.append(a)
+            area_counts[a] = 0
+        area_counts[a] += 1
+
     css = """
 <style>
 .sm-snow-wrap { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1e293b; }
-.sm-snow-updated { font-size: 13px; color: #64748b; margin-bottom: 24px; text-align: right; }
-.sm-area-title { font-size: 20px; font-weight: 700; border-left: 4px solid #0f172a; padding-left: 10px; margin: 32px 0 16px; }
+.sm-snow-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.sm-snow-updated { font-size: 13px; color: #64748b; }
+.sm-filter-bar { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; margin-bottom: 24px; }
+.sm-area-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.sm-area-btn { border: 1px solid #cbd5e1; background: #fff; color: #334155; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer; transition: all 0.15s; }
+.sm-area-btn:hover { background: #f1f5f9; }
+.sm-area-btn.is-active { background: #0f172a; color: #fff; border-color: #0f172a; }
+.sm-area-count { font-size: 11px; opacity: 0.8; margin-left: 4px; }
+.sm-controls-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.sm-search-input { flex: 1; min-width: 200px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
+.sm-check-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #334155; cursor: pointer; user-select: none; }
+.sm-result-count { font-size: 13px; color: #64748b; margin-left: auto; }
 .sm-snow-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
 .sm-snow-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between; }
-.sm-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
-.sm-resort-name { font-size: 16px; font-weight: 700; margin: 0; line-height: 1.3; }
+.sm-card-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.sm-card-area { font-size: 11px; font-weight: 700; color: #475569; background: #f1f5f9; padding: 2px 8px; border-radius: 4px; }
+.sm-badge { font-size: 11px; font-weight: 700; color: #fff; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.sm-resort-name { font-size: 16px; font-weight: 700; margin: 0 0 12px; line-height: 1.35; }
 .sm-resort-name a { color: #0f172a; text-decoration: none; }
 .sm-resort-name a:hover { text-decoration: underline; }
-.sm-badge { font-size: 11px; font-weight: 700; color: #fff; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
 .sm-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
 .sm-metric { background: #f8fafc; border-radius: 6px; padding: 8px 10px; }
 .sm-metric-label { font-size: 11px; color: #64748b; display: block; }
@@ -224,25 +245,27 @@ def build_html(results, updated_str):
 .sm-summary { font-size: 12.5px; color: #475569; margin: 0; line-height: 1.5; border-top: 1px solid #f1f5f9; padding-top: 10px; }
 </style>
 """
-    areas = []
+
+    badge_buttons = [
+        f'<button type="button" class="sm-area-btn is-active" data-area="ALL">すべて<span class="sm-area-count">({len(results)})</span></button>'
+    ]
+    for a in areas:
+        badge_buttons.append(
+            f'<button type="button" class="sm-area-btn" data-area="{a}">{a}<span class="sm-area-count">({area_counts[a]})</span></button>'
+        )
+
+    cards_html = []
     for r in results:
-        if r["area"] not in areas:
-            areas.append(r["area"])
-
-    parts = [css, '<div class="sm-snow-wrap">', f'<div class="sm-snow-updated">最終更新：{updated_str}（毎日自動更新）</div>']
-
-    for area in areas:
-        parts.append(f'<h2 class="sm-area-title">{area}</h2>')
-        parts.append('<div class="sm-snow-grid">')
-        for r in [x for x in results if x["area"] == area]:
-            color = get_badge_color(r["status"])
-            parts.append(f"""
-<div class="sm-snow-card">
+        color = get_badge_color(r["status"])
+        is_full = "1" if "全面" in r["status"] else "0"
+        cards_html.append(f"""
+<div class="sm-snow-card" data-area="{r['area']}" data-name="{r['name'].lower()}" data-full="{is_full}">
   <div>
-    <div class="sm-card-head">
-      <h3 class="sm-resort-name"><a href="{r['url']}" target="_blank" rel="noopener noreferrer">{r['name']}</a></h3>
+    <div class="sm-card-meta">
+      <span class="sm-card-area">{r['area']}</span>
       <span class="sm-badge" style="background:{color};">{r['status']}</span>
     </div>
+    <h3 class="sm-resort-name"><a href="{r['url']}" target="_blank" rel="noopener noreferrer">{r['name']}</a></h3>
     <div class="sm-metrics">
       <div class="sm-metric"><span class="sm-metric-label">公式積雪量</span><span class="sm-metric-val">{r['snow_depth']}</span></div>
       <div class="sm-metric"><span class="sm-metric-label">リフト運行</span><span class="sm-metric-val">{r['lifts']}</span></div>
@@ -253,10 +276,70 @@ def build_html(results, updated_str):
   <p class="sm-summary">{r['summary']}</p>
 </div>
 """)
-        parts.append("</div>")
 
-    parts.append("</div>")
-    return "\n".join(parts)
+    js = """
+<script>
+(function() {
+  const wrap = document.querySelector('.sm-snow-wrap');
+  if (!wrap) return;
+  const btns = wrap.querySelectorAll('.sm-area-btn');
+  const cards = wrap.querySelectorAll('.sm-snow-card');
+  const searchInput = wrap.querySelector('.sm-search-input');
+  const fullOnlyCheck = wrap.querySelector('.sm-full-only');
+  const countEl = wrap.querySelector('.sm-result-count');
+  let currentArea = 'ALL';
+
+  function applyFilter() {
+    const q = (searchInput.value || '').trim().toLowerCase();
+    const fullOnly = fullOnlyCheck.checked;
+    let visible = 0;
+    cards.forEach(card => {
+      const matchArea = (currentArea === 'ALL' || card.dataset.area === currentArea);
+      const matchName = (!q || card.dataset.name.includes(q));
+      const matchFull = (!fullOnly || card.dataset.full === '1');
+      const show = matchArea && matchName && matchFull;
+      card.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+    countEl.textContent = visible + '件表示中';
+  }
+
+  btns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      btns.forEach(b => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      currentArea = btn.dataset.area;
+      applyFilter();
+    });
+  });
+  searchInput.addEventListener('input', applyFilter);
+  fullOnlyCheck.addEventListener('change', applyFilter);
+})();
+</script>
+"""
+
+    return f"""
+{css}
+<div class="sm-snow-wrap">
+  <div class="sm-snow-header">
+    <div class="sm-snow-updated">最終更新：{updated_str}（毎日自動更新）</div>
+  </div>
+  <div class="sm-filter-bar">
+    <div class="sm-area-badges">
+      {''.join(badge_buttons)}
+    </div>
+    <div class="sm-controls-row">
+      <input type="text" class="sm-search-input" placeholder="スキー場名で検索（例：白馬、志賀、ニセコ）">
+      <label class="sm-check-label"><input type="checkbox" class="sm-full-only"> 全面滑走可のみ</label>
+      <span class="sm-result-count">{len(results)}件表示中</span>
+    </div>
+  </div>
+  <div class="sm-snow-grid">
+    {''.join(cards_html)}
+  </div>
+</div>
+{js}
+"""
 
 
 def update_wordpress_post(post_id, html_content):
@@ -272,20 +355,34 @@ def update_wordpress_post(post_id, html_content):
 
 
 def main():
+    resorts = load_resorts()
     model_name = get_available_gemini_model()
-    weather_list = get_all_open_meteo(RESORTS)
-    results = []
-    for r, (snow_24h, temp) in zip(RESORTS, weather_list):
-        print(f"Processing: {r['name']}...")
-        page_text = fetch_page_text(r["url"])
-        info = analyze_with_gemini(model_name, r["name"], page_text)
-        results.append({
+    weather_list = get_all_open_meteo(resorts)
+
+    # 公式サイトのテキストを並列取得（高速化）
+    print("Fetching resort websites in parallel...")
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        page_texts = list(executor.map(lambda r: fetch_page_text(r["url"]), resorts))
+
+    # 5スキー場ずつまとめてGeminiで解析
+    enriched_items = []
+    for r, (snow_24h, temp), text in zip(resorts, weather_list, page_texts):
+        enriched_items.append({
             **r,
             "snow_24h": snow_24h,
             "temp": temp,
-            **info,
+            "page_text": text,
         })
-        time.sleep(4)  # 無料枠（15回/分）に収める間隔
+
+    results = []
+    for i in range(0, len(enriched_items), GEMINI_BATCH_SIZE):
+        batch = enriched_items[i : i + GEMINI_BATCH_SIZE]
+        print(f"Analyzing batch {i // GEMINI_BATCH_SIZE + 1} ({len(batch)} resorts)...")
+        parsed_map = analyze_batch_with_gemini(model_name, batch)
+        for item in batch:
+            info = parsed_map[item["name"]]
+            results.append({**item, **info})
+        time.sleep(4)  # APIレート制限対策
 
     updated_str = datetime.now(JST).strftime("%Y年%m月%d日 %H:%M")
     html = build_html(results, updated_str)
