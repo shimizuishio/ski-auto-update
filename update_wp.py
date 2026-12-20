@@ -25,6 +25,10 @@ WEEKDAYS_JA = ["月", "火", "水", "木", "金", "土", "日"]
 SNOW_KEYWORDS = ("積雪", "リフト", "滑走", "運行", "営業", "cm", "コース")
 
 
+def log(msg):
+    print(msg, flush=True)
+
+
 def load_resorts():
     with open(RESORTS_FILE, "r", encoding="utf-8") as f:
         return json.load(f)
@@ -73,7 +77,7 @@ def get_available_gemini_model():
         }
         for p in preferred:
             if p in available:
-                print(f"Selected Gemini model: {p}")
+                log(f"Selected Gemini model: {p}")
                 return p
         stable_flash = [
             name for name in sorted(available)
@@ -81,10 +85,10 @@ def get_available_gemini_model():
             and not any(x in name.lower() for x in ["preview", "exp", "omni", "thinking"])
         ]
         if stable_flash:
-            print(f"Selected Gemini model: {stable_flash[-1]}")
+            log(f"Selected Gemini model: {stable_flash[-1]}")
             return stable_flash[-1]
     except Exception as e:
-        print(f"Model list error: {e}")
+        log(f"Model list error: {e}")
     return "models/gemini-2.0-flash"
 
 
@@ -131,7 +135,6 @@ def get_all_open_meteo(resorts):
                     depth_m = hourly.get("snow_depth", [0])[idx] or 0
                     est_depth_cm = int(round(depth_m * 100))
 
-                    # 7日間の日別予報
                     daily = item.get("daily", {})
                     d_times = daily.get("time", [])
                     d_codes = daily.get("weather_code", [])
@@ -161,14 +164,19 @@ def get_all_open_meteo(resorts):
                 batch_ok = True
                 break
             except Exception as e:
-                print(f"Open-Meteo batch {i} retry {attempt + 1}/3: {e}")
+                log(f"Open-Meteo batch {i} retry {attempt + 1}/3: {e}")
                 time.sleep(3)
         if not batch_ok:
             all_results.extend([dict(empty_weather) for _ in batch])
         time.sleep(1)
 
-    print(f"Open-Meteo fetched {len(all_results)} resorts.")
+    log(f"Open-Meteo fetched {len(all_results)} resorts.")
     return all_results
+
+
+def get_target_url(resort):
+    """データ取得用URL（scrape_urlがあれば優先、なければ公式url）"""
+    return resort.get("scrape_url") or resort["url"]
 
 
 def fetch_page_text_fast(url):
@@ -178,7 +186,7 @@ def fetch_page_text_fast(url):
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
             "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
         }
-        res = requests.get(url, headers=headers, timeout=15)
+        res = requests.get(url, headers=headers, timeout=12)
         res.raise_for_status()
         res.encoding = res.apparent_encoding
         html = re.sub(
@@ -191,7 +199,7 @@ def fetch_page_text_fast(url):
         text = re.sub(r"\s+", " ", text).strip()
         return text[:10000]
     except Exception as e:
-        print(f"Fast fetch error ({url}): {e}")
+        log(f"Fast fetch error ({url}): {e}")
         return ""
 
 
@@ -206,12 +214,12 @@ def needs_playwright(resort, text):
 
 
 def fetch_with_playwright(targets):
-    """JS描画やiframe埋め込みが必要なページをPlaywright（Chrome）でテキスト取得"""
+    """JS描画やiframe埋め込みが必要なページをPlaywright（Chrome）で高速・安全に取得"""
     results = {}
     if not targets:
         return results
 
-    print(f"Launching Playwright for {len(targets)} JS/protected sites...")
+    log(f"Launching Playwright for {len(targets)} JS/protected sites...")
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         context = browser.new_context(
@@ -219,21 +227,32 @@ def fetch_with_playwright(targets):
             locale="ja-JP",
         )
         page = context.new_page()
+        page.set_default_timeout(15000)
+
+        # 画像・動画・フォントを遮断して読み込みを高速化＆フリーズ防止
+        page.route(
+            "**/*",
+            lambda route: route.abort()
+            if route.request.resource_type in ("image", "media", "font")
+            else route.continue_(),
+        )
 
         for r in targets:
-            url = r["url"]
+            url = get_target_url(r)
+            log(f"  [Playwright] Visiting {r['name']} ({url})...")
             try:
-                page.goto(url, wait_until="domcontentloaded", timeout=25000)
+                page.goto(url, wait_until="domcontentloaded", timeout=20000)
                 try:
-                    page.wait_for_load_state("networkidle", timeout=10000)
+                    page.wait_for_load_state("networkidle", timeout=5000)
                 except Exception:
                     pass
-                page.wait_for_timeout(3000)
+                page.wait_for_timeout(1500)
 
+                # メイン画面＋上位5つのiframeのみ、3秒タイムアウト付きで取得（フリーズ防止）
                 texts = []
-                for frame in page.frames:
+                for frame in page.frames[:6]:
                     try:
-                        t = frame.evaluate("() => document.body ? document.body.innerText : ''")
+                        t = frame.locator("body").inner_text(timeout=3000)
                         if t:
                             texts.append(t)
                     except Exception:
@@ -241,9 +260,9 @@ def fetch_with_playwright(targets):
 
                 full_text = re.sub(r"\s+", " ", " ".join(texts)).strip()[:10000]
                 results[r["name"]] = full_text
-                print(f"  [Playwright OK] {r['name']}: {len(full_text)} chars")
+                log(f"  [Playwright OK] {r['name']}: {len(full_text)} chars")
             except Exception as e:
-                print(f"  [Playwright Error] {r['name']} ({url}): {e}")
+                log(f"  [Playwright Error] {r['name']} ({url}): {e}")
                 results[r["name"]] = ""
 
         browser.close()
@@ -270,7 +289,7 @@ def analyze_batch_with_gemini(model_name, batch_items):
     combined_text = "\n\n".join(blocks)
 
     prompt = f"""
-以下は複数のスキー場公式サイトから取得したテキストです。
+以下は複数のスキー場公式サイトまたはゲレンデ情報ページから取得したテキストです。
 各スキー場ごとに最新の滑走・積雪・リフト運行情報を抽出し、必ず以下のJSON配列形式のみで返してください（マークダウンや説明文は不要）。
 ※「運行」「運転中」「営業中」のリフトが1本でも確認できれば、statusは「一部滑走可」または「全面滑走可」とし、liftsに運行本数（例: 1/7本）を記載してください。
 情報がどうしても読み取れない項目のみ「-」または「公式サイト参照」としてください。
@@ -297,7 +316,7 @@ def analyze_batch_with_gemini(model_name, batch_items):
         try:
             res = requests.post(endpoint, json=payload, timeout=45)
             if res.status_code == 429:
-                print("Gemini 429 rate limit, waiting 15s...")
+                log("Gemini 429 rate limit, waiting 15s...")
                 time.sleep(15)
                 continue
             res.raise_for_status()
@@ -313,10 +332,10 @@ def analyze_batch_with_gemini(model_name, batch_items):
                             "lifts": p.get("lifts") or "-",
                             "summary": p.get("summary") or "最新情報は公式サイトをご確認ください。",
                         }
-                        print(f"  -> {name}: {results_map[name]['status']} / 積雪:{results_map[name]['snow_depth']} / リフト:{results_map[name]['lifts']}")
+                        log(f"  -> {name}: {results_map[name]['status']} / 積雪:{results_map[name]['snow_depth']} / リフト:{results_map[name]['lifts']}")
             return results_map
         except Exception as e:
-            print(f"Gemini batch error: {e}")
+            log(f"Gemini batch error: {e}")
             break
     return results_map
 
@@ -509,7 +528,7 @@ def update_wordpress_post(post_id, html_content):
         timeout=30,
     )
     res.raise_for_status()
-    print(f"WordPress post {post_id} updated successfully.")
+    log(f"WordPress post {post_id} updated successfully.")
 
 
 def main():
@@ -517,12 +536,10 @@ def main():
     model_name = get_available_gemini_model()
     weather_list = get_all_open_meteo(resorts)
 
-    # 1. まずは通常通信で高速に並列取得
-    print("Fetching resort websites (fast pass)...")
+    log("Fetching resort websites (fast pass)...")
     with ThreadPoolExecutor(max_workers=8) as executor:
-        fast_texts = list(executor.map(lambda r: fetch_page_text_fast(r["url"]), resorts))
+        fast_texts = list(executor.map(lambda r: fetch_page_text_fast(get_target_url(r)), resorts))
 
-    # 2. JS読み込み・iframe・ブロックされたサイトだけPlaywrightで再取得
     pw_targets = [r for r, t in zip(resorts, fast_texts) if needs_playwright(r, t)]
     pw_texts = fetch_with_playwright(pw_targets)
 
@@ -539,11 +556,10 @@ def main():
             "page_text": final_text,
         })
 
-    # 3. 5スキー場ずつまとめてGeminiで解析
     results = []
     for i in range(0, len(enriched_items), GEMINI_BATCH_SIZE):
         batch = enriched_items[i : i + GEMINI_BATCH_SIZE]
-        print(f"Analyzing batch {i // GEMINI_BATCH_SIZE + 1} ({len(batch)} resorts)...")
+        log(f"Analyzing batch {i // GEMINI_BATCH_SIZE + 1} ({len(batch)} resorts)...")
         parsed_map = analyze_batch_with_gemini(model_name, batch)
         for item in batch:
             info = parsed_map[item["name"]]
