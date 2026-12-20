@@ -107,7 +107,7 @@ def get_all_open_meteo(resorts):
 
 
 def fetch_page_text(url):
-    """公式サイトのHTMLからテキストのみを軽量抽出"""
+    """公式サイトのHTMLからメニュー等を除去して本文テキストを抽出"""
     try:
         headers = {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
@@ -116,10 +116,17 @@ def fetch_page_text(url):
         res = requests.get(url, headers=headers, timeout=15)
         res.raise_for_status()
         res.encoding = res.apparent_encoding
-        html = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", res.text, flags=re.S | re.I)
+        html = res.text
+        # 不要なタグ（スクリプト・スタイル・ヘッダー・ナビ・フッター等）を丸ごと除去
+        html = re.sub(
+            r"<(script|style|noscript|svg|header|nav|footer|aside)[^>]*>.*?</\1>",
+            " ",
+            html,
+            flags=re.S | re.I,
+        )
         text = re.sub(r"<[^>]+>", " ", html)
         text = re.sub(r"\s+", " ", text).strip()
-        return text[:4500]
+        return text[:10000]
     except Exception as e:
         print(f"Fetch error ({url}): {e}")
         return ""
@@ -146,16 +153,17 @@ def analyze_batch_with_gemini(model_name, batch_items):
 
     prompt = f"""
 以下は複数のスキー場公式サイトから取得したテキストです。
-各スキー場ごとに最新の滑走・積雪情報を抽出し、必ず以下のJSON配列形式のみで返してください（マークダウンや説明文は不要）。
-情報が読み取れない項目は「-」または「公式サイト参照」としてください。
+各スキー場ごとに最新の滑走・積雪・リフト運行情報を抽出し、必ず以下のJSON配列形式のみで返してください（マークダウンや説明文は不要）。
+※「運行中」「運転中」「営業中」のリフトが1本でも確認できれば、statusは「一部滑走可」または「全面滑走可」とし、liftsに運行本数を記載してください。
+情報がどうしても読み取れない項目のみ「-」または「公式サイト参照」としてください。
 
 [
   {{
     "name": "入力されたスキー場名と完全一致させる",
     "status": "全面滑走可 / 一部滑走可 / 滑走不可 / クローズ などの短い表現",
     "snow_depth": "積雪量（例: 190 cm）",
-    "lifts": "運行リフト数（例: 12/15本）",
-    "summary": "雪質や天候・注意点などの30文字以内の簡潔な要約"
+    "lifts": "運行リフト数（例: 12/15本、または 3本運行）",
+    "summary": "雪質や天候・運行状況などの30文字以内の簡潔な要約"
   }}
 ]
 
@@ -187,6 +195,7 @@ def analyze_batch_with_gemini(model_name, batch_items):
                             "lifts": p.get("lifts") or "-",
                             "summary": p.get("summary") or "最新情報は公式サイトをご確認ください。",
                         }
+                        print(f"  -> {name}: {results_map[name]['status']} / 積雪:{results_map[name]['snow_depth']} / リフト:{results_map[name]['lifts']}")
             return results_map
         except Exception as e:
             print(f"Gemini batch error: {e}")
@@ -197,7 +206,7 @@ def analyze_batch_with_gemini(model_name, batch_items):
 def get_badge_color(status):
     if "全面" in status:
         return "#16a34a"  # 緑
-    if "一部" in status or "滑走可" in status:
+    if "一部" in status or "滑走可" in status or "営業" in status:
         return "#2563eb"  # 青
     if "不可" in status or "クローズ" in status or "終了" in status:
         return "#6b7280"  # グレー
@@ -215,36 +224,36 @@ def build_html(results, updated_str):
             area_counts[a] = 0
         area_counts[a] += 1
 
-    css = """
-<style>
-.sm-snow-wrap { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1e293b; }
-.sm-snow-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
-.sm-snow-updated { font-size: 13px; color: #64748b; }
-.sm-filter-bar { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; margin-bottom: 24px; }
-.sm-area-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.sm-area-btn { border: 1px solid #cbd5e1; background: #fff; color: #334155; font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer; transition: all 0.15s; }
-.sm-area-btn:hover { background: #f1f5f9; }
-.sm-area-btn.is-active { background: #0f172a; color: #fff; border-color: #0f172a; }
-.sm-area-count { font-size: 11px; opacity: 0.8; margin-left: 4px; }
-.sm-controls-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.sm-search-input { flex: 1; min-width: 200px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
-.sm-check-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #334155; cursor: pointer; user-select: none; }
-.sm-result-count { font-size: 13px; color: #64748b; margin-left: auto; }
-.sm-snow-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
-.sm-snow-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); display: flex; flex-direction: column; justify-content: space-between; }
-.sm-card-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.sm-card-area { font-size: 11px; font-weight: 700; color: #475569; background: #f1f5f9; padding: 2px 8px; border-radius: 4px; }
-.sm-badge { font-size: 11px; font-weight: 700; color: #fff; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
-.sm-resort-name { font-size: 16px; font-weight: 700; margin: 0 0 12px; line-height: 1.35; }
-.sm-resort-name a { color: #0f172a; text-decoration: none; }
-.sm-resort-name a:hover { text-decoration: underline; }
-.sm-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-.sm-metric { background: #f8fafc; border-radius: 6px; padding: 8px 10px; }
-.sm-metric-label { font-size: 11px; color: #64748b; display: block; }
-.sm-metric-val { font-size: 15px; font-weight: 700; color: #0f172a; }
-.sm-summary { font-size: 12.5px; color: #475569; margin: 0; line-height: 1.5; border-top: 1px solid #f1f5f9; padding-top: 10px; }
-</style>
-"""
+    css = (
+        "<style>"
+        ".sm-snow-wrap{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1e293b;}"
+        ".sm-snow-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;}"
+        ".sm-snow-updated{font-size:13px;color:#64748b;}"
+        ".sm-filter-bar{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:24px;}"
+        ".sm-area-badges{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;}"
+        ".sm-area-btn{border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;cursor:pointer;transition:all .15s;}"
+        ".sm-area-btn:hover{background:#f1f5f9;}"
+        ".sm-area-btn.is-active{background:#0f172a;color:#fff;border-color:#0f172a;}"
+        ".sm-area-count{font-size:11px;opacity:.8;margin-left:4px;}"
+        ".sm-controls-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;}"
+        ".sm-search-input{flex:1;min-width:200px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff;}"
+        ".sm-check-label{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#334155;cursor:pointer;user-select:none;}"
+        ".sm-result-count{font-size:13px;color:#64748b;margin-left:auto;}"
+        ".sm-snow-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;}"
+        ".sm-snow-card{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.05);display:flex;flex-direction:column;justify-content:space-between;}"
+        ".sm-card-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}"
+        ".sm-card-area{font-size:11px;font-weight:700;color:#475569;background:#f1f5f9;padding:2px 8px;border-radius:4px;}"
+        ".sm-badge{font-size:11px;font-weight:700;color:#fff;padding:3px 8px;border-radius:999px;white-space:nowrap;}"
+        ".sm-resort-name{font-size:16px;font-weight:700;margin:0 0 12px;line-height:1.35;}"
+        ".sm-resort-name a{color:#0f172a;text-decoration:none;}"
+        ".sm-resort-name a:hover{text-decoration:underline;}"
+        ".sm-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}"
+        ".sm-metric{background:#f8fafc;border-radius:6px;padding:8px 10px;}"
+        ".sm-metric-label{font-size:11px;color:#64748b;display:block;}"
+        ".sm-metric-val{font-size:15px;font-weight:700;color:#0f172a;}"
+        ".sm-summary{font-size:12.5px;color:#475569;margin:0;line-height:1.5;border-top:1px solid #f1f5f9;padding-top:10px;}"
+        "</style>"
+    )
 
     badge_buttons = [
         f'<button type="button" class="sm-area-btn is-active" data-area="ALL">すべて<span class="sm-area-count">({len(results)})</span></button>'
@@ -258,88 +267,56 @@ def build_html(results, updated_str):
     for r in results:
         color = get_badge_color(r["status"])
         is_full = "1" if "全面" in r["status"] else "0"
-        cards_html.append(f"""
-<div class="sm-snow-card" data-area="{r['area']}" data-name="{r['name'].lower()}" data-full="{is_full}">
-  <div>
-    <div class="sm-card-meta">
-      <span class="sm-card-area">{r['area']}</span>
-      <span class="sm-badge" style="background:{color};">{r['status']}</span>
-    </div>
-    <h3 class="sm-resort-name"><a href="{r['url']}" target="_blank" rel="noopener noreferrer">{r['name']}</a></h3>
-    <div class="sm-metrics">
-      <div class="sm-metric"><span class="sm-metric-label">公式積雪量</span><span class="sm-metric-val">{r['snow_depth']}</span></div>
-      <div class="sm-metric"><span class="sm-metric-label">リフト運行</span><span class="sm-metric-val">{r['lifts']}</span></div>
-      <div class="sm-metric"><span class="sm-metric-label">24h降雪予報</span><span class="sm-metric-val">{r['snow_24h']}</span></div>
-      <div class="sm-metric"><span class="sm-metric-label">山頂付近気温</span><span class="sm-metric-val">{r['temp']}</span></div>
-    </div>
-  </div>
-  <p class="sm-summary">{r['summary']}</p>
-</div>
-""")
+        cards_html.append(
+            f'<div class="sm-snow-card" data-area="{r["area"]}" data-name="{r["name"].lower()}" data-full="{is_full}">'
+            f'<div>'
+            f'<div class="sm-card-meta"><span class="sm-card-area">{r["area"]}</span><span class="sm-badge" style="background:{color};">{r["status"]}</span></div>'
+            f'<h3 class="sm-resort-name"><a href="{r["url"]}" target="_blank" rel="noopener noreferrer">{r["name"]}</a></h3>'
+            f'<div class="sm-metrics">'
+            f'<div class="sm-metric"><span class="sm-metric-label">公式積雪量</span><span class="sm-metric-val">{r["snow_depth"]}</span></div>'
+            f'<div class="sm-metric"><span class="sm-metric-label">リフト運行</span><span class="sm-metric-val">{r["lifts"]}</span></div>'
+            f'<div class="sm-metric"><span class="sm-metric-label">24h降雪予報</span><span class="sm-metric-val">{r["snow_24h"]}</span></div>'
+            f'<div class="sm-metric"><span class="sm-metric-label">山頂付近気温</span><span class="sm-metric-val">{r["temp"]}</span></div>'
+            f'</div></div>'
+            f'<p class="sm-summary">{r["summary"]}</p>'
+            f'</div>'
+        )
 
-    js = """
-<script>
-(function() {
-  const wrap = document.querySelector('.sm-snow-wrap');
-  if (!wrap) return;
-  const btns = wrap.querySelectorAll('.sm-area-btn');
-  const cards = wrap.querySelectorAll('.sm-snow-card');
-  const searchInput = wrap.querySelector('.sm-search-input');
-  const fullOnlyCheck = wrap.querySelector('.sm-full-only');
-  const countEl = wrap.querySelector('.sm-result-count');
-  let currentArea = 'ALL';
+    # WordPressの自動整形対策として1行に圧縮したJavaScript
+    js = (
+        "<script>"
+        "document.addEventListener('DOMContentLoaded',function(){"
+        "var w=document.querySelector('.sm-snow-wrap');if(!w)return;"
+        "var btns=w.querySelectorAll('.sm-area-btn'),cards=w.querySelectorAll('.sm-snow-card'),"
+        "si=w.querySelector('.sm-search-input'),fc=w.querySelector('.sm-full-only'),"
+        "ce=w.querySelector('.sm-result-count'),ca='ALL';"
+        "function f(){var q=(si.value||'').trim().toLowerCase(),fo=fc.checked,v=0;"
+        "cards.forEach(function(c){var s=(ca==='ALL'||c.dataset.area===ca)&&(!q||c.dataset.name.indexOf(q)!==-1)&&(!fo||c.dataset.full==='1');"
+        "c.style.display=s?'':'none';if(s)v++;});ce.textContent=v+'件表示中';}"
+        "btns.forEach(function(b){b.addEventListener('click',function(){"
+        "btns.forEach(function(x){x.classList.remove('is-active');});b.classList.add('is-active');ca=b.dataset.area;f();});});"
+        "si.addEventListener('input',f);fc.addEventListener('change',f);"
+        "});"
+        "</script>"
+    )
 
-  function applyFilter() {
-    const q = (searchInput.value || '').trim().toLowerCase();
-    const fullOnly = fullOnlyCheck.checked;
-    let visible = 0;
-    cards.forEach(card => {
-      const matchArea = (currentArea === 'ALL' || card.dataset.area === currentArea);
-      const matchName = (!q || card.dataset.name.includes(q));
-      const matchFull = (!fullOnly || card.dataset.full === '1');
-      const show = matchArea && matchName && matchFull;
-      card.style.display = show ? '' : 'none';
-      if (show) visible++;
-    });
-    countEl.textContent = visible + '件表示中';
-  }
-
-  btns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      btns.forEach(b => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
-      currentArea = btn.dataset.area;
-      applyFilter();
-    });
-  });
-  searchInput.addEventListener('input', applyFilter);
-  fullOnlyCheck.addEventListener('change', applyFilter);
-})();
-</script>
-"""
-
-    return f"""
-{css}
-<div class="sm-snow-wrap">
-  <div class="sm-snow-header">
-    <div class="sm-snow-updated">最終更新：{updated_str}（毎日自動更新）</div>
-  </div>
-  <div class="sm-filter-bar">
-    <div class="sm-area-badges">
-      {''.join(badge_buttons)}
-    </div>
-    <div class="sm-controls-row">
-      <input type="text" class="sm-search-input" placeholder="スキー場名で検索（例：白馬、志賀、ニセコ）">
-      <label class="sm-check-label"><input type="checkbox" class="sm-full-only"> 全面滑走可のみ</label>
-      <span class="sm-result-count">{len(results)}件表示中</span>
-    </div>
-  </div>
-  <div class="sm-snow-grid">
-    {''.join(cards_html)}
-  </div>
-</div>
-{js}
-"""
+    return (
+        "<!-- wp:html -->\n"
+        f"{css}"
+        '<div class="sm-snow-wrap">'
+        f'<div class="sm-snow-header"><div class="sm-snow-updated">最終更新：{updated_str}（毎日自動更新）</div></div>'
+        '<div class="sm-filter-bar">'
+        f'<div class="sm-area-badges">{"".join(badge_buttons)}</div>'
+        '<div class="sm-controls-row">'
+        '<input type="text" class="sm-search-input" placeholder="スキー場名で検索（例：白馬、志賀、ニセコ）">'
+        '<label class="sm-check-label"><input type="checkbox" class="sm-full-only"> 全面滑走可のみ</label>'
+        f'<span class="sm-result-count">{len(results)}件表示中</span>'
+        '</div></div>'
+        f'<div class="sm-snow-grid">{"".join(cards_html)}</div>'
+        '</div>'
+        f"{js}\n"
+        "<!-- /wp:html -->"
+    )
 
 
 def update_wordpress_post(post_id, html_content):
@@ -359,14 +336,13 @@ def main():
     model_name = get_available_gemini_model()
     weather_list = get_all_open_meteo(resorts)
 
-    # 公式サイトのテキストを並列取得（高速化）
     print("Fetching resort websites in parallel...")
     with ThreadPoolExecutor(max_workers=8) as executor:
         page_texts = list(executor.map(lambda r: fetch_page_text(r["url"]), resorts))
 
-    # 5スキー場ずつまとめてGeminiで解析
     enriched_items = []
     for r, (snow_24h, temp), text in zip(resorts, weather_list, page_texts):
+        print(f"Fetched {r['name']}: {len(text)} chars")
         enriched_items.append({
             **r,
             "snow_24h": snow_24h,
@@ -382,7 +358,7 @@ def main():
         for item in batch:
             info = parsed_map[item["name"]]
             results.append({**item, **info})
-        time.sleep(4)  # APIレート制限対策
+        time.sleep(4)
 
     updated_str = datetime.now(JST).strftime("%Y年%m月%d日 %H:%M")
     html = build_html(results, updated_str)
