@@ -481,6 +481,7 @@ def build_html(results, updated_str):
         ".sm-guide-list li{padding:4px 0;border-bottom:1px solid #f1f5f9;}"
         ".sm-guide-list li:last-child{border-bottom:none;}"
         ".sm-guide-k{font-weight:700;color:#0f172a;margin-right:4px;}"
+        ".sm-guide-note{margin:6px 0 0;font-size:10.5px;color:#64748b;line-height:1.4;}"
         "</style>"
     )
 
@@ -528,7 +529,7 @@ def build_html(results, updated_str):
             if fc_rows else ""
         )
 
-        # 駐車場・アクセス・施設ガイド折りたたみ
+        # 駐車場・アクセス・施設ガイド折りたたみ（注記付き）
         guide_items = []
         if r.get("parking"):
             guide_items.append(f'<li><span class="sm-guide-k">🅿️ 駐車場：</span>{r["parking"]}</li>')
@@ -541,7 +542,9 @@ def build_html(results, updated_str):
             guide_items.append(f'<li><span class="sm-guide-k">⛷️ 特徴：</span>{r["feature"]}</li>')
         guide_html = (
             f'<details class="sm-fc-details"><summary>🅿️ 駐車場・温泉・施設ガイド</summary>'
-            f'<ul class="sm-guide-list">{"".join(guide_items)}</ul></details>'
+            f'<ul class="sm-guide-list">{"".join(guide_items)}</ul>'
+            f'<p class="sm-guide-note">※駐車料金・ナイター営業・施設情報は変動する場合があるため、来場前に公式サイトをご確認ください。</p>'
+            f'</details>'
         )
 
         cards_html.append(
