@@ -1,11 +1,9 @@
 name: Test Ski Resort ACF Update
 
 on:
-  workflow_dispatch: # GitHub画面から手動実行する用
-  # 本番稼働時に以下の2行の先頭の「#」を消すと毎日朝8:30に自動実行されます
-  # schedule:
-  #   - cron: "30 23 * * *"
-
+  workflow_dispatch:
+  schedule:
+    - cron: "30 23 * * *"
 jobs:
   update:
     runs-on: ubuntu-latest
