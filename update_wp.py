@@ -356,6 +356,27 @@ def resolve_snow_depth(official_val, est_cm):
     return val
 
 
+def resolve_lifts(official_val, total_lifts):
+    """リフト運行状況が取得できない場合は総リフト数＋(公式サイト参照)で表示"""
+    val = (official_val or "").strip()
+    is_missing = (
+        not val
+        or val in ("-", "－", "不明", "なし", "N/A")
+        or "参照" in val
+        or "確認" in val
+    )
+    if is_missing:
+        if total_lifts:
+            return f'全{total_lifts}基<span class="sm-est-tag">(公式サイト参照)</span>'
+        return "公式サイト参照"
+    # 分母なしで「5本」「5基」などだけ返ってきた場合は総リフト数で補完
+    if total_lifts and "/" not in val:
+        m = re.fullmatch(r"(\d+)\s*[本基]?", val)
+        if m:
+            return f"{m.group(1)}/{total_lifts}基"
+    return val
+
+
 def get_badge_color(status):
     if "全面" in status:
         return "#10b981"  # エメラルドグリーン
@@ -456,6 +477,7 @@ def build_html(results, updated_str):
         area_bg, area_fg = get_area_style(r["area"])
         is_full = "1" if "全面" in r["status"] else "0"
         snow_display = resolve_snow_depth(r["snow_depth"], r.get("est_snow_depth_cm", 0))
+        lifts_display = resolve_lifts(r["lifts"], r.get("total_lifts"))
 
         is_powder = r.get("snow_24h_num", 0.0) >= 10.0
         is_powder_attr = "1" if is_powder else "0"
@@ -480,7 +502,7 @@ def build_html(results, updated_str):
             f'<h3 class="sm-resort-name"><a href="{r["url"]}" target="_blank" rel="noopener noreferrer">{r["name"]}</a></h3>'
             f'<div class="sm-metrics">'
             f'<div class="sm-metric"><span class="sm-metric-label">積雪量</span><span class="sm-metric-val">{snow_display}</span></div>'
-            f'<div class="sm-metric"><span class="sm-metric-label">リフト運行</span><span class="sm-metric-val">{r["lifts"]}</span></div>'
+            f'<div class="sm-metric"><span class="sm-metric-label">リフト運行</span><span class="sm-metric-val">{lifts_display}</span></div>'
             f'<div class="{snow24_cls}"><span class="sm-metric-label">24h降雪予報</span><span class="sm-metric-val">{snow24_val}</span></div>'
             f'<div class="sm-metric"><span class="sm-metric-label">山頂付近気温</span><span class="sm-metric-val">{r["temp"]}</span></div>'
             f'</div></div>'
