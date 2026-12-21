@@ -4,6 +4,7 @@ import json
 import time
 from datetime import datetime, timezone, timedelta
 from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urljoin, urlparse
 import requests
 from playwright.sync_api import sync_playwright
 
@@ -23,6 +24,20 @@ GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
 JST = timezone(timedelta(hours=9))
 WEEKDAYS_JA = ["月", "火", "水", "木", "金", "土", "日"]
 SNOW_KEYWORDS = ("積雪", "リフト", "滑走", "運行", "営業", "cm", "コース")
+
+HIGH_PRIORITY_KW = (
+    "積雪", "ゲレンデ情報", "ゲレンデ状況", "運行状況", "リフト運行",
+    "コース状況", "滑走状況", "本日のゲレンデ", "営業状況",
+    "lift-status", "lift_status", "snow-report", "snow_report",
+    "gelande", "condition", "status", "coursemap",
+)
+MID_PRIORITY_KW = ("コース", "リフト", "運行", "滑走", "course", "lift", "slope", "report")
+EXCLUDE_KW = (
+    "料金", "チケット", "リフト券", "アクセス", "宿泊", "ホテル", "レストラン",
+    "レンタル", "スクール", "採用", "求人", "お問い合わせ", "プライバシー",
+    "ticket", "price", "access", "hotel", "rental", "school", "contact", "news", "event",
+)
+EXCLUDE_EXT = (".pdf", ".jpg", ".jpeg", ".png", ".gif", ".webp", ".zip")
 
 
 def log(msg):
@@ -181,28 +196,113 @@ def get_target_url(resort):
     return resort.get("scrape_url") or resort["url"]
 
 
-def fetch_page_text_fast(url):
-    """通常通信（requests）でHTMLから本文テキストを高速抽出"""
+def html_to_clean_text(raw_html):
+    """HTMLから不要タグを除去しつつ、画像のalt属性（運行中・○等）を残してテキスト化"""
+    html = re.sub(
+        r"<(script|style|noscript|svg|header|nav|footer|aside)[^>]*>.*?</\1>",
+        " ",
+        raw_html,
+        flags=re.S | re.I,
+    )
+    # <img ... alt="運行中"> のようなステータス画像をテキストとして残す
+    html = re.sub(
+        r'<img[^>]+alt=["\']([^"\']{1,20})["\'][^>]*>',
+        r" [\1] ",
+        html,
+        flags=re.I,
+    )
+    text = re.sub(r"<[^>]+>", " ", html)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def find_snow_report_url(base_url, raw_html):
+    """トップページのHTMLから積雪・リフト運行ページの最有力URLを1件探す"""
+    if not raw_html:
+        return None
+
+    base_domain = urlparse(base_url).netloc.replace("www.", "")
+    base_norm = base_url.rstrip("/")
+    best_url = None
+    best_score = 0
+
+    for m in re.finditer(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', raw_html, flags=re.S | re.I):
+        href = m.group(1).strip()
+        if not href or href.startswith(("#", "javascript:", "mailto:", "tel:")):
+            continue
+
+        full_url = urljoin(base_url, href).split("#")[0].rstrip("/")
+        if full_url == base_norm:
+            continue
+
+        parsed = urlparse(full_url)
+        if base_domain not in parsed.netloc:
+            continue
+        if parsed.path.lower().endswith(EXCLUDE_EXT):
+            continue
+
+        link_text = re.sub(r"<[^>]+>", " ", m.group(2))
+        link_text = re.sub(r"\s+", " ", link_text).strip().lower()
+        url_path = parsed.path.lower()
+        combined = f"{link_text} {url_path}"
+
+        if any(ex in combined for ex in EXCLUDE_KW):
+            continue
+
+        score = 0
+        for kw in HIGH_PRIORITY_KW:
+            if kw in link_text:
+                score += 10
+            if kw in url_path:
+                score += 8
+        for kw in MID_PRIORITY_KW:
+            if kw in link_text:
+                score += 4
+            if kw in url_path:
+                score += 3
+
+        if score > best_score and score >= 8:
+            best_score = score
+            best_url = full_url
+
+    return best_url
+
+
+def fetch_page_text_fast(resort):
+    """通常通信（requests）で取得。トップページに運行情報が少なければ下層ページを自動探索"""
+    url = get_target_url(resort)
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
+    }
     try:
-        headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-            "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
-        }
         res = requests.get(url, headers=headers, timeout=12)
         res.raise_for_status()
         res.encoding = res.apparent_encoding
-        html = re.sub(
-            r"<(script|style|noscript|svg|header|nav|footer|aside)[^>]*>.*?</\1>",
-            " ",
-            res.text,
-            flags=re.S | re.I,
-        )
-        text = re.sub(r"<[^>]+>", " ", html)
-        text = re.sub(r"\s+", " ", text).strip()
-        return text[:10000]
+        raw_html = res.text
+        text = html_to_clean_text(raw_html)
+
+        # scrape_url未指定 かつ リフト運行ワードが不足している場合のみ下層ページを探索
+        lift_hits = sum(1 for kw in ("運行中", "運休", "営業中", "滑走可", "運行状況", "運行予定") if kw in text)
+        if not resort.get("scrape_url") and lift_hits < 2:
+            sub_url = find_snow_report_url(url, raw_html)
+            if sub_url:
+                try:
+                    sub_res = requests.get(sub_url, headers=headers, timeout=12)
+                    sub_res.raise_for_status()
+                    sub_res.encoding = sub_res.apparent_encoding
+                    sub_text = html_to_clean_text(sub_res.text)
+                    if len(sub_text) > 200:
+                        log(f"  [Auto-Discover] {resort['name']} -> {sub_url}")
+                        # 下層ページを優先しつつ、トップページの積雪情報も残す
+                        combined = f"{sub_text[:7500]} {text[:2500]}".strip()
+                        return combined[:10000], sub_url
+                except Exception as e:
+                    log(f"  [Auto-Discover Error] {resort['name']} ({sub_url}): {e}")
+
+        return text[:10000], url
     except Exception as e:
         log(f"Fast fetch error ({url}): {e}")
-        return ""
+        return "", url
 
 
 def needs_playwright(resort, text):
@@ -239,11 +339,10 @@ def fetch_with_playwright(targets):
             else route.continue_(),
         )
 
-        for r in targets:
-            url = get_target_url(r)
-            log(f"  [Playwright] Visiting {r['name']} ({url})...")
+        for r, visit_url in targets:
+            log(f"  [Playwright] Visiting {r['name']} ({visit_url})...")
             try:
-                page.goto(url, wait_until="domcontentloaded", timeout=20000)
+                page.goto(visit_url, wait_until="domcontentloaded", timeout=20000)
                 try:
                     page.wait_for_load_state("networkidle", timeout=5000)
                 except Exception:
@@ -264,7 +363,7 @@ def fetch_with_playwright(targets):
                 results[r["name"]] = full_text
                 log(f"  [Playwright OK] {r['name']}: {len(full_text)} chars")
             except Exception as e:
-                log(f"  [Playwright Error] {r['name']} ({url}): {e}")
+                log(f"  [Playwright Error] {r['name']} ({visit_url}): {e}")
                 results[r["name"]] = ""
 
         browser.close()
@@ -287,23 +386,24 @@ def analyze_batch_with_gemini(model_name, batch_items):
 
     blocks = []
     for item in valid_items:
-        blocks.append(f"### スキー場名: {item['name']}\n{item['page_text']}")
+        total_l = item.get("total_lifts") or "不明"
+        blocks.append(f"### スキー場名: {item['name']}（総リフト数: {total_l}基）\n{item['page_text']}")
     combined_text = "\n\n".join(blocks)
 
     prompt = f"""
 以下は複数のスキー場公式サイトまたはゲレンデ情報ページから取得したテキストです。
 各スキー場ごとに最新の滑走・積雪・リフト運行情報を抽出し、必ず以下のJSON配列形式のみで返してください（マークダウンや説明文は不要）。
-※営業開始前の時間帯に取得している場合があるため、「運行」「運行中」「運転中」「営業中」に加えて、「運行待ち」「運行予定」「準備中」「待機中」（本日運行予定時間が記載されているもの）もすべて「運行リフト」として合算してカウントしてください（「運休」「終日運休」「停止」のみ除外）。
+※営業開始前の時間帯に取得している場合があるため、「運行」「運行中」「運転中」「営業中」「○」「OPEN」に加えて、「運行待ち」「運行予定」「準備中」「待機中」（本日運行予定時間が記載されているもの）もすべて「運行リフト」として合算してカウントしてください（「運休」「終日運休」「停止」「×」のみ除外）。
 ※ページ内に「運行中 2/17」などの集計数字があっても、表の中に「運行待ち」のリフトがある場合は、必ず「運行中」と「運行待ち」の合計本数を数えてliftsに記載してください。
-※上記に該当するリフトが1本でも確認できれば、statusは「一部滑走可」または「全面滑走可」とし、liftsに運行本数（例: 12/15本）を記載してください。
-情報がどうしても読み取れない項目のみ「-」または「公式サイト参照」としてください。
+※上記に該当するリフトが1本でも確認できれば、statusは「一部滑走可」または「全面滑走可」とし、liftsに運行本数（例: 12/15基）を記載してください。
+※テキスト内にリフトの運行状況が全く見当たらない場合は、推測で「0/○基」とせず、必ず lifts は "-" としてください（「全リフト運休」と明記されている場合のみ 0/○基）。
 
 [
   {{
     "name": "入力されたスキー場名と完全一致させる",
     "status": "全面滑走可 / 一部滑走可 / 滑走不可 / クローズ などの短い表現",
     "snow_depth": "積雪量（例: 190 cm）",
-    "lifts": "運行リフト数（例: 12/15本、または 1/7本）",
+    "lifts": "運行リフト数（例: 12/15基、読み取れない場合は -）",
     "summary": "雪質や天候・運行状況などの30文字以内の簡潔な要約"
   }}
 ]
@@ -621,11 +721,18 @@ def main():
     model_name = get_available_gemini_model()
     weather_list = get_all_open_meteo(resorts)
 
-    log("Fetching resort websites (fast pass)...")
+    log("Fetching resort websites (fast pass + auto-discover)...")
     with ThreadPoolExecutor(max_workers=8) as executor:
-        fast_texts = list(executor.map(lambda r: fetch_page_text_fast(get_target_url(r)), resorts))
+        fast_results = list(executor.map(fetch_page_text_fast, resorts))
 
-    pw_targets = [r for r, t in zip(resorts, fast_texts) if needs_playwright(r, t)]
+    fast_texts = [t for t, _ in fast_results]
+    discovered_urls = [u for _, u in fast_results]
+
+    pw_targets = [
+        (r, u)
+        for r, t, u in zip(resorts, fast_texts, discovered_urls)
+        if needs_playwright(r, t)
+    ]
     pw_texts = fetch_with_playwright(pw_targets)
 
     enriched_items = []
@@ -651,6 +758,12 @@ def main():
             info = parsed_map[item["name"]]
             results.append({**item, **info})
         time.sleep(4)
+
+    # リフト情報が取れなかったスキー場をログに集計（resorts.json調整用）
+    missing_lifts = [r["name"] for r in results if (r.get("lifts") or "").strip() in ("", "-", "－", "不明")]
+    log(f"--- Missing lifts summary ({len(missing_lifts)}/{len(results)}) ---")
+    if missing_lifts:
+        log(", ".join(missing_lifts))
 
     updated_str = datetime.now(JST).strftime("%Y年%m月%d日 %H:%M")
     html = build_html(results, updated_str)
