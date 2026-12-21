@@ -3,7 +3,7 @@ name: Test Ski Resort ACF Update
 on:
   workflow_dispatch:
   schedule:
-    - cron: "30 23 * * *"
+    - cron: "0 0 * * *"
 
 jobs:
   update:
