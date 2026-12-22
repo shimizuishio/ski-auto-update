@@ -1784,26 +1784,6 @@
   },
   {
     "area": "長野",
-    "name": "志賀高原 中央エリア（一の瀬・高天ヶ原等）",
-    "lat": 36.7336,
-    "lon": 138.5089,
-    "elevation": 2000,
-    "total_lifts": 21,
-    "parking": "約2,000台（無料）",
-    "nighter": "あり（一の瀬ファミリー・高天ヶ原等）",
-    "onsen": "あり（発哺温泉・高天ヶ原温泉等）",
-    "feature": "13のスキー場が連結する志賀高原の中心。多彩なコースを縦横無尽に滑走可能。",
-    "url": "https://shigakogen-ski.or.jp/",
-    "scrape_url": "https://www.shigakogen-ski.or.jp/lift/index.php",
-    "use_js": true,
-    "course_ratio": {
-      "beginner": 35,
-      "intermediate": 40,
-      "advanced": 25
-    }
-  },
-  {
-    "area": "長野",
     "name": "志賀高原 高天ヶ原マンモススキー場",
     "lat": 36.73,
     "lon": 138.5139,
