@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 TARGET_POST_ID = 4135
 RESORTS_FILE = "resorts.json"
 METEO_BATCH_SIZE = 50   # Open-Meteoの1回あたりの取得件数
-GEMINI_BATCH_SIZE = 5   # Geminiで1回にまとめて解析する件数
+GEMINI_BATCH_SIZE = 3   # Geminiで1回にまとめて解析する件数（負荷軽減のため3件）
 
 WP_URL = os.environ["WP_URL"].rstrip("/")
 WP_USER = os.environ["WP_USER"]
@@ -386,8 +386,8 @@ def fetch_with_playwright(targets):
     return results
 
 
-def analyze_batch_with_gemini(model_name, batch_items):
-    """複数スキー場（最大5件）を1回のGemini API呼び出しでまとめて解析"""
+def analyze_batch_with_gemini(model_name, batch_items, allow_fallback=True):
+    """複数スキー場（最大3件）を1回のGemini API呼び出しでまとめて解析。失敗時は1件ずつ個別リトライで救済"""
     default_info = {
         "status": "公式サイト参照",
         "snow_depth": "-",
@@ -403,7 +403,8 @@ def analyze_batch_with_gemini(model_name, batch_items):
     blocks = []
     for item in valid_items:
         total_l = item.get("total_lifts") or "不明"
-        blocks.append(f"### スキー場名: {item['name']}（総リフト数: {total_l}基）\n{item['page_text']}")
+        # 1件あたりの文字数を最大7000文字に抑えてタイムアウト・JSON破損を防止
+        blocks.append(f"### スキー場名: {item['name']}（総リフト数: {total_l}基）\n{item['page_text'][:7000]}")
     combined_text = "\n\n".join(blocks)
 
     prompt = f"""
@@ -433,9 +434,10 @@ def analyze_batch_with_gemini(model_name, batch_items):
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"responseMimeType": "application/json"},
     }
+    parsed_names = set()
     for attempt in range(4):
         try:
-            res = requests.post(endpoint, json=payload, timeout=45)
+            res = requests.post(endpoint, json=payload, timeout=60)
             if res.status_code in (429, 500, 502, 503, 504):
                 wait_sec = 10 * (attempt + 1)
                 log(f"Gemini {res.status_code} error, retrying in {wait_sec}s ({attempt + 1}/4)...")
@@ -454,11 +456,23 @@ def analyze_batch_with_gemini(model_name, batch_items):
                             "lifts": p.get("lifts") or "-",
                             "summary": p.get("summary") or "最新情報は公式サイトをご確認ください。",
                         }
+                        parsed_names.add(name)
                         log(f"  -> {name}: {results_map[name]['status']} / 積雪:{results_map[name]['snow_depth']} / リフト:{results_map[name]['lifts']}")
-            return results_map
+            break
         except Exception as e:
             log(f"Gemini batch error (attempt {attempt + 1}/4): {e}")
             time.sleep(5)
+
+    # バッチで取得漏れがあった場合、1件ずつ個別リトライして救済
+    if allow_fallback and len(valid_items) > 1:
+        missed = [item for item in valid_items if item["name"] not in parsed_names]
+        if missed:
+            log(f"  [Fallback] Retrying {len(missed)} missed resorts individually...")
+            for item in missed:
+                time.sleep(2)
+                single_res = analyze_batch_with_gemini(model_name, [item], allow_fallback=False)
+                results_map[item["name"]] = single_res[item["name"]]
+
     return results_map
 
 
@@ -507,6 +521,31 @@ def resolve_road_status(temp_num, snow_24h_num):
     return ("🚗 冬タイヤ推奨", "山間部につき冬タイヤでの来場を推奨", "sm-tag-road")
 
 
+def build_course_ratio_html(ratio):
+    """course_ratio（初級・中級・上級）がある場合に比率バーを生成"""
+    if not isinstance(ratio, dict):
+        return ""
+    b = ratio.get("beginner")
+    m = ratio.get("intermediate")
+    a = ratio.get("advanced")
+    if b is None or m is None or a is None:
+        return ""
+    return (
+        '<div class="sm-ratio-wrap">'
+        '<div class="sm-ratio-bar">'
+        f'<span class="sm-rb-beg" style="width:{b}%;"></span>'
+        f'<span class="sm-rb-int" style="width:{m}%;"></span>'
+        f'<span class="sm-rb-adv" style="width:{a}%;"></span>'
+        '</div>'
+        '<div class="sm-ratio-legend">'
+        f'<span><i class="sm-dot sm-dot-beg"></i>初級 {b}%</span>'
+        f'<span><i class="sm-dot sm-dot-int"></i>中級 {m}%</span>'
+        f'<span><i class="sm-dot sm-dot-adv"></i>上級 {a}%</span>'
+        '</div>'
+        '</div>'
+    )
+
+
 def get_badge_color(status):
     if "全面" in status:
         return "#10b981"  # エメラルドグリーン
@@ -530,36 +569,6 @@ def get_area_style(area):
     if "岐阜" in area or "東海" in area or "北陸" in area:
         return ("#f3e8ff", "#7e22ce")  # パープル
     return ("#f1f5f9", "#475569")      # スレート
-
-
-def build_course_ratio_html(ratio):
-    """コース難易度比率（初級・中級・上級）の色分けバーHTMLを生成"""
-    if not isinstance(ratio, dict):
-        return ""
-    beg = int(ratio.get("beginner") or 0)
-    mid = int(ratio.get("intermediate") or 0)
-    adv = int(ratio.get("advanced") or 0)
-    if beg + mid + adv <= 0:
-        return ""
-
-    segs = []
-    if beg > 0:
-        segs.append(f'<div class="sm-ratio-seg sm-ratio-beg" style="width:{beg}%;"></div>')
-    if mid > 0:
-        segs.append(f'<div class="sm-ratio-seg sm-ratio-int" style="width:{mid}%;"></div>')
-    if adv > 0:
-        segs.append(f'<div class="sm-ratio-seg sm-ratio-adv" style="width:{adv}%;"></div>')
-
-    return (
-        '<div class="sm-ratio-wrap">'
-        f'<div class="sm-ratio-bar" aria-label="コース比率 初級{beg}% 中級{mid}% 上級{adv}%">{"".join(segs)}</div>'
-        '<div class="sm-ratio-legend">'
-        f'<span><i class="sm-ratio-dot sm-ratio-beg"></i>初級 {beg}%</span>'
-        f'<span><i class="sm-ratio-dot sm-ratio-int"></i>中級 {mid}%</span>'
-        f'<span><i class="sm-ratio-dot sm-ratio-adv"></i>上級 {adv}%</span>'
-        '</div>'
-        '</div>'
-    )
 
 
 def build_html(results, updated_str):
@@ -617,15 +626,16 @@ def build_html(results, updated_str):
         ".sm-metric-label{font-size:11px;color:#64748b;display:block;margin-bottom:2px;}"
         ".sm-metric-val{font-size:15px;font-weight:700;color:#0f172a;}"
         ".sm-est-tag{display:block;font-size:10px;font-weight:500;color:#64748b;margin-top:1px;}"
-        ".sm-ratio-wrap{margin:0 0 12px;}"
-        ".sm-ratio-bar{display:flex;width:100%;height:7px;border-radius:999px;overflow:hidden;background:#e2e8f0;margin-bottom:5px;}"
-        ".sm-ratio-seg{height:100%;}"
-        ".sm-ratio-beg{background:#22c55e;}"
-        ".sm-ratio-int{background:#ef4444;}"
-        ".sm-ratio-adv{background:#1e293b;}"
-        ".sm-ratio-legend{display:flex;flex-wrap:wrap;gap:8px;font-size:10.5px;color:#475569;}"
-        ".sm-ratio-legend span{display:inline-flex;align-items:center;gap:4px;}"
-        ".sm-ratio-dot{width:7px;height:7px;border-radius:50%;display:inline-block;}"
+        ".sm-ratio-wrap{margin:2px 0 10px;}"
+        ".sm-ratio-bar{display:flex;height:6px;border-radius:999px;overflow:hidden;background:#e2e8f0;}"
+        ".sm-rb-beg{background:#22c55e;}"
+        ".sm-rb-int{background:#ef4444;}"
+        ".sm-rb-adv{background:#1e293b;}"
+        ".sm-ratio-legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:5px;font-size:11px;color:#475569;}"
+        ".sm-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle;}"
+        ".sm-dot-beg{background:#22c55e;}"
+        ".sm-dot-int{background:#ef4444;}"
+        ".sm-dot-adv{background:#1e293b;}"
         ".sm-summary{font-size:12.5px;color:#475569;margin:0 0 10px;line-height:1.5;border-top:1px solid #f1f5f9;padding-top:10px;}"
         ".sm-fc-details{border-top:1px solid #f1f5f9;padding-top:8px;margin-top:6px;font-size:12px;}"
         ".sm-fc-details summary{cursor:pointer;font-weight:600;color:#0284c7;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:2px 0;}"
@@ -718,9 +728,7 @@ def build_html(results, updated_str):
             f'<div class="sm-metric"><span class="sm-metric-label">リフト運行</span><span class="sm-metric-val">{lifts_display}</span></div>'
             f'<div class="{snow24_cls}"><span class="sm-metric-label">24h降雪予報</span><span class="sm-metric-val">{snow24_val}</span></div>'
             f'<div class="sm-metric"><span class="sm-metric-label">山頂付近気温</span><span class="sm-metric-val">{r["temp"]}</span></div>'
-            f'</div>'
-            f'{ratio_html}'
-            f'</div>'
+            f'</div>{ratio_html}</div>'
             f'<div><p class="sm-summary">{r["summary"]}</p>{fc_html}{guide_html}</div>'
             f'</div>'
         )
