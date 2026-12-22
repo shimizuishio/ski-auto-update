@@ -349,13 +349,15 @@ def fetch_with_playwright(targets):
                     pass
                 page.wait_for_timeout(1500)
 
-                # メイン画面＋上位5つのiframeのみ、3秒タイムアウト付きで取得（フリーズ防止）
+                # メイン画面＋上位5つのiframeからHTMLを取得し、画像alt属性を残してテキスト化
                 texts = []
                 for frame in page.frames[:6]:
                     try:
-                        t = frame.locator("body").inner_text(timeout=3000)
-                        if t:
-                            texts.append(t)
+                        raw_html = frame.content()
+                        if raw_html:
+                            t = html_to_clean_text(raw_html)
+                            if t:
+                                texts.append(t)
                     except Exception:
                         pass
 
