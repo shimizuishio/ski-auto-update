@@ -532,8 +532,38 @@ def get_area_style(area):
     return ("#f1f5f9", "#475569")      # スレート
 
 
+def build_course_ratio_html(ratio):
+    """コース難易度比率（初級・中級・上級）の色分けバーHTMLを生成"""
+    if not isinstance(ratio, dict):
+        return ""
+    beg = int(ratio.get("beginner") or 0)
+    mid = int(ratio.get("intermediate") or 0)
+    adv = int(ratio.get("advanced") or 0)
+    if beg + mid + adv <= 0:
+        return ""
+
+    segs = []
+    if beg > 0:
+        segs.append(f'<div class="sm-ratio-seg sm-ratio-beg" style="width:{beg}%;"></div>')
+    if mid > 0:
+        segs.append(f'<div class="sm-ratio-seg sm-ratio-int" style="width:{mid}%;"></div>')
+    if adv > 0:
+        segs.append(f'<div class="sm-ratio-seg sm-ratio-adv" style="width:{adv}%;"></div>')
+
+    return (
+        '<div class="sm-ratio-wrap">'
+        f'<div class="sm-ratio-bar" aria-label="コース比率 初級{beg}% 中級{mid}% 上級{adv}%">{"".join(segs)}</div>'
+        '<div class="sm-ratio-legend">'
+        f'<span><i class="sm-ratio-dot sm-ratio-beg"></i>初級 {beg}%</span>'
+        f'<span><i class="sm-ratio-dot sm-ratio-int"></i>中級 {mid}%</span>'
+        f'<span><i class="sm-ratio-dot sm-ratio-adv"></i>上級 {adv}%</span>'
+        '</div>'
+        '</div>'
+    )
+
+
 def build_html(results, updated_str):
-    """案A（アルパイン・ブルー）＋POWDERバッジ＋駐車場/道路/ナイター/温泉ガイド付きHTMLを生成"""
+    """案A（アルパイン・ブルー）＋POWDERバッジ＋コース比率バー＋駐車場/道路/ナイター/温泉ガイド付きHTMLを生成"""
     areas = []
     area_counts = {}
     for r in results:
@@ -579,7 +609,7 @@ def build_html(results, updated_str):
         ".sm-tag-warn{background:#fef3c7;color:#b45309;}"
         ".sm-tag-ice{background:#e0f2fe;color:#0369a1;}"
         ".sm-tag-road{background:#f1f5f9;color:#475569;}"
-        ".sm-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}"
+        ".sm-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}"
         ".sm-metric{background:#f8fafc;border:1px solid #f1f5f9;border-radius:8px;padding:8px 10px;}"
         ".sm-metric-powder{background:linear-gradient(135deg,#e0f2fe 0%,#f0f9ff 100%);border-color:#7dd3fc;}"
         ".sm-metric-powder .sm-metric-label{color:#0369a1;font-weight:600;}"
@@ -587,6 +617,15 @@ def build_html(results, updated_str):
         ".sm-metric-label{font-size:11px;color:#64748b;display:block;margin-bottom:2px;}"
         ".sm-metric-val{font-size:15px;font-weight:700;color:#0f172a;}"
         ".sm-est-tag{display:block;font-size:10px;font-weight:500;color:#64748b;margin-top:1px;}"
+        ".sm-ratio-wrap{margin:0 0 12px;}"
+        ".sm-ratio-bar{display:flex;width:100%;height:7px;border-radius:999px;overflow:hidden;background:#e2e8f0;margin-bottom:5px;}"
+        ".sm-ratio-seg{height:100%;}"
+        ".sm-ratio-beg{background:#22c55e;}"
+        ".sm-ratio-int{background:#ef4444;}"
+        ".sm-ratio-adv{background:#1e293b;}"
+        ".sm-ratio-legend{display:flex;flex-wrap:wrap;gap:8px;font-size:10.5px;color:#475569;}"
+        ".sm-ratio-legend span{display:inline-flex;align-items:center;gap:4px;}"
+        ".sm-ratio-dot{width:7px;height:7px;border-radius:50%;display:inline-block;}"
         ".sm-summary{font-size:12.5px;color:#475569;margin:0 0 10px;line-height:1.5;border-top:1px solid #f1f5f9;padding-top:10px;}"
         ".sm-fc-details{border-top:1px solid #f1f5f9;padding-top:8px;margin-top:6px;font-size:12px;}"
         ".sm-fc-details summary{cursor:pointer;font-weight:600;color:#0284c7;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:2px 0;}"
@@ -620,6 +659,7 @@ def build_html(results, updated_str):
         is_full = "1" if "全面" in r["status"] else "0"
         snow_display = resolve_snow_depth(r["snow_depth"], r.get("est_snow_depth_cm", 0))
         lifts_display = resolve_lifts(r["lifts"], r.get("total_lifts"))
+        ratio_html = build_course_ratio_html(r.get("course_ratio"))
 
         is_powder = r.get("snow_24h_num", 0.0) >= 10.0
         is_powder_attr = "1" if is_powder else "0"
@@ -678,7 +718,9 @@ def build_html(results, updated_str):
             f'<div class="sm-metric"><span class="sm-metric-label">リフト運行</span><span class="sm-metric-val">{lifts_display}</span></div>'
             f'<div class="{snow24_cls}"><span class="sm-metric-label">24h降雪予報</span><span class="sm-metric-val">{snow24_val}</span></div>'
             f'<div class="sm-metric"><span class="sm-metric-label">山頂付近気温</span><span class="sm-metric-val">{r["temp"]}</span></div>'
-            f'</div></div>'
+            f'</div>'
+            f'{ratio_html}'
+            f'</div>'
             f'<div><p class="sm-summary">{r["summary"]}</p>{fc_html}{guide_html}</div>'
             f'</div>'
         )
