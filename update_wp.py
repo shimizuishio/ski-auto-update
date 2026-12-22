@@ -316,7 +316,7 @@ def needs_playwright(resort, text):
 
 
 def fetch_with_playwright(targets):
-    """JS描画やiframe埋め込みが必要なページをPlaywright（Chrome）で高速・安全に取得"""
+    """JS描画やiframe埋め込みが必要なページをPlaywright（Chrome）で安全に取得"""
     results = {}
     if not targets:
         return results
@@ -327,21 +327,21 @@ def fetch_with_playwright(targets):
         context = browser.new_context(
             user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
             locale="ja-JP",
-        )
-        page = context.new_page()
-        page.set_default_timeout(15000)
-
-        # 画像・動画・フォントを遮断して読み込みを高速化＆フリーズ防止
-        page.route(
-            "**/*",
-            lambda route: route.abort()
-            if route.request.resource_type in ("image", "media", "font")
-            else route.continue_(),
+            ignore_https_errors=True,  # SSL証明書エラーのサイトも取得
         )
 
         for r, visit_url in targets:
             log(f"  [Playwright] Visiting {r['name']} ({visit_url})...")
+            page = context.new_page()
+            page.set_default_timeout(15000)
             try:
+                # 画像・動画・フォントを遮断して読み込みを高速化＆フリーズ防止
+                page.route(
+                    "**/*",
+                    lambda route: route.abort()
+                    if route.request.resource_type in ("image", "media", "font")
+                    else route.continue_(),
+                )
                 page.goto(visit_url, wait_until="domcontentloaded", timeout=20000)
                 try:
                     page.wait_for_load_state("networkidle", timeout=5000)
@@ -365,6 +365,9 @@ def fetch_with_playwright(targets):
             except Exception as e:
                 log(f"  [Playwright Error] {r['name']} ({visit_url}): {e}")
                 results[r["name"]] = ""
+            finally:
+                # 1サイトごとにタブを閉じて連鎖エラーを防止
+                page.close()
 
         browser.close()
     return results
@@ -416,12 +419,13 @@ def analyze_batch_with_gemini(model_name, batch_items):
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"responseMimeType": "application/json"},
     }
-    for attempt in range(2):
+    for attempt in range(4):
         try:
             res = requests.post(endpoint, json=payload, timeout=45)
-            if res.status_code == 429:
-                log("Gemini 429 rate limit, waiting 15s...")
-                time.sleep(15)
+            if res.status_code in (429, 500, 502, 503, 504):
+                wait_sec = 10 * (attempt + 1)
+                log(f"Gemini {res.status_code} error, retrying in {wait_sec}s ({attempt + 1}/4)...")
+                time.sleep(wait_sec)
                 continue
             res.raise_for_status()
             raw = res.json()["candidates"][0]["content"]["parts"][0]["text"]
@@ -439,8 +443,8 @@ def analyze_batch_with_gemini(model_name, batch_items):
                         log(f"  -> {name}: {results_map[name]['status']} / 積雪:{results_map[name]['snow_depth']} / リフト:{results_map[name]['lifts']}")
             return results_map
         except Exception as e:
-            log(f"Gemini batch error: {e}")
-            break
+            log(f"Gemini batch error (attempt {attempt + 1}/4): {e}")
+            time.sleep(5)
     return results_map
 
 
