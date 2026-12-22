@@ -560,4 +560,236 @@ def build_html(results, updated_str):
         ".sm-search-input:focus{outline:2px solid #7dd3fc;}"
         ".sm-check-group{display:flex;flex-wrap:wrap;gap:12px;align-items:center;}"
         ".sm-check-label{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#e0f2fe;cursor:pointer;user-select:none;}"
-        ".sm-result-count{font-size:12.5px;font-weight:600;color:#bae6fd;margin-left:auto;background:rgba(15,23,4
+        ".sm-result-count{font-size:12.5px;font-weight:600;color:#bae6fd;margin-left:auto;background:rgba(15,23,42,.28);padding:4px 10px;border-radius:999px;}"
+        ".sm-snow-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(295px,1fr));gap:18px;}"
+        ".sm-snow-card{background:#fff;border:1px solid #e2e8f0;border-top:4px solid #0284c7;border-radius:12px;padding:16px;box-shadow:0 2px 8px rgba(15,23,42,.05);display:flex;flex-direction:column;justify-content:space-between;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;}"
+        ".sm-snow-card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(2,132,199,.12);border-color:#bae6fd;}"
+        ".sm-card-meta{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;}"
+        ".sm-card-badges{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end;}"
+        ".sm-card-area{font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;white-space:nowrap;}"
+        ".sm-badge{font-size:11px;font-weight:700;color:#fff;padding:3px 10px;border-radius:999px;white-space:nowrap;}"
+        ".sm-powder-badge{font-size:10.5px;font-weight:800;letter-spacing:.04em;color:#fff;background:linear-gradient(135deg,#ef4444 0%,#dc2626 100%);padding:3px 8px;border-radius:999px;white-space:nowrap;box-shadow:0 2px 6px rgba(239,68,68,.28);}"
+        ".sm-resort-name{font-size:16px;font-weight:700;margin:0 0 8px;line-height:1.35;}"
+        ".sm-resort-name a{color:#0f172a;text-decoration:none;}"
+        ".sm-resort-name a:hover{color:#0284c7;text-decoration:underline;}"
+        ".sm-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;}"
+        ".sm-tag{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:4px;white-space:nowrap;}"
+        ".sm-tag-night{background:#eef2ff;color:#4338ca;}"
+        ".sm-tag-onsen{background:#fff1f2;color:#be123c;}"
+        ".sm-tag-warn{background:#fef3c7;color:#b45309;}"
+        ".sm-tag-ice{background:#e0f2fe;color:#0369a1;}"
+        ".sm-tag-road{background:#f1f5f9;color:#475569;}"
+        ".sm-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}"
+        ".sm-metric{background:#f8fafc;border:1px solid #f1f5f9;border-radius:8px;padding:8px 10px;}"
+        ".sm-metric-powder{background:linear-gradient(135deg,#e0f2fe 0%,#f0f9ff 100%);border-color:#7dd3fc;}"
+        ".sm-metric-powder .sm-metric-label{color:#0369a1;font-weight:600;}"
+        ".sm-metric-powder .sm-metric-val{color:#0284c7;}"
+        ".sm-metric-label{font-size:11px;color:#64748b;display:block;margin-bottom:2px;}"
+        ".sm-metric-val{font-size:15px;font-weight:700;color:#0f172a;}"
+        ".sm-est-tag{display:block;font-size:10px;font-weight:500;color:#64748b;margin-top:1px;}"
+        ".sm-summary{font-size:12.5px;color:#475569;margin:0 0 10px;line-height:1.5;border-top:1px solid #f1f5f9;padding-top:10px;}"
+        ".sm-fc-details{border-top:1px solid #f1f5f9;padding-top:8px;margin-top:6px;font-size:12px;}"
+        ".sm-fc-details summary{cursor:pointer;font-weight:600;color:#0284c7;list-style:none;display:flex;justify-content:space-between;align-items:center;padding:2px 0;}"
+        ".sm-fc-details summary::-webkit-details-marker{display:none;}"
+        ".sm-fc-details summary::after{content:'▾';font-size:11px;}"
+        ".sm-fc-details[open] summary::after{content:'▴';}"
+        ".sm-fc-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px;}"
+        ".sm-fc-table td{padding:5px 2px;border-bottom:1px solid #f1f5f9;text-align:center;}"
+        ".sm-fc-table td:first-child{text-align:left;color:#334155;font-weight:600;}"
+        ".sm-fc-snow{color:#0284c7;font-weight:700;}"
+        ".sm-guide-list{margin:8px 0 0;padding:0;list-style:none;font-size:11.5px;color:#334155;line-height:1.55;}"
+        ".sm-guide-list li{padding:4px 0;border-bottom:1px solid #f1f5f9;}"
+        ".sm-guide-list li:last-child{border-bottom:none;}"
+        ".sm-guide-k{font-weight:700;color:#0f172a;margin-right:4px;}"
+        ".sm-guide-note{margin:6px 0 0;font-size:10.5px;color:#64748b;line-height:1.4;}"
+        "</style>"
+    )
+
+    badge_buttons = [
+        f'<button type="button" class="sm-area-btn is-active" data-area="ALL">すべて<span class="sm-area-count">({len(results)})</span></button>'
+    ]
+    for a in areas:
+        badge_buttons.append(
+            f'<button type="button" class="sm-area-btn" data-area="{a}">{a}<span class="sm-area-count">({area_counts[a]})</span></button>'
+        )
+
+    cards_html = []
+    for r in results:
+        color = get_badge_color(r["status"])
+        area_bg, area_fg = get_area_style(r["area"])
+        is_full = "1" if "全面" in r["status"] else "0"
+        snow_display = resolve_snow_depth(r["snow_depth"], r.get("est_snow_depth_cm", 0))
+        lifts_display = resolve_lifts(r["lifts"], r.get("total_lifts"))
+
+        is_powder = r.get("snow_24h_num", 0.0) >= 10.0
+        is_powder_attr = "1" if is_powder else "0"
+        powder_badge_html = '<span class="sm-powder-badge">❄️ POWDER</span>' if is_powder else ""
+        snow24_cls = "sm-metric sm-metric-powder" if is_powder else "sm-metric"
+        snow24_val = f'❄️ {r["snow_24h"]}' if is_powder else r["snow_24h"]
+
+        # 道路状況・ナイター・温泉のコンパクトタグ
+        road_short, road_detail, road_cls = resolve_road_status(r.get("temp_num"), r.get("snow_24h_num", 0.0))
+        tags = [f'<span class="sm-tag {road_cls}">{road_short}</span>']
+        nighter_val = r.get("nighter") or ""
+        if nighter_val.startswith("あり"):
+            tags.append('<span class="sm-tag sm-tag-night">🌙 ナイター</span>')
+        onsen_val = r.get("onsen") or ""
+        if onsen_val.startswith("あり"):
+            tags.append('<span class="sm-tag sm-tag-onsen">♨️ 温泉あり</span>')
+        tags_html = f'<div class="sm-tags">{"".join(tags)}</div>'
+
+        # 週間予報折りたたみ
+        fc_rows = "".join(
+            f'<tr><td>{d["date"]}</td><td>{d["icon"]}</td><td class="sm-fc-snow">{d["snow"]}</td><td>{d["temp"]}</td></tr>'
+            for d in r.get("weekly", [])
+        )
+        fc_html = (
+            f'<details class="sm-fc-details"><summary>週間予報を見る（降雪・気温）</summary>'
+            f'<table class="sm-fc-table"><tbody>{fc_rows}</tbody></table></details>'
+            if fc_rows else ""
+        )
+
+        # 駐車場・アクセス・施設ガイド折りたたみ（注記付き）
+        guide_items = []
+        if r.get("parking"):
+            guide_items.append(f'<li><span class="sm-guide-k">🅿️ 駐車場：</span>{r["parking"]}</li>')
+        guide_items.append(f'<li><span class="sm-guide-k">🚗 道路目安：</span>{road_detail}</li>')
+        if nighter_val:
+            guide_items.append(f'<li><span class="sm-guide-k">🌙 ナイター：</span>{nighter_val}</li>')
+        if onsen_val:
+            guide_items.append(f'<li><span class="sm-guide-k">♨️ 温泉：</span>{onsen_val}</li>')
+        if r.get("feature"):
+            guide_items.append(f'<li><span class="sm-guide-k">⛷️ 特徴：</span>{r["feature"]}</li>')
+        guide_html = (
+            f'<details class="sm-fc-details"><summary>🅿️ 駐車場・温泉・施設ガイド</summary>'
+            f'<ul class="sm-guide-list">{"".join(guide_items)}</ul>'
+            f'<p class="sm-guide-note">※駐車料金・ナイター営業・施設情報は変動する場合があるため、来場前に公式サイトをご確認ください。</p>'
+            f'</details>'
+        )
+
+        cards_html.append(
+            f'<div class="sm-snow-card" style="border-top-color:{color};" data-area="{r["area"]}" data-name="{r["name"].lower()}" data-full="{is_full}" data-powder="{is_powder_attr}">'
+            f'<div>'
+            f'<div class="sm-card-meta"><span class="sm-card-area" style="background:{area_bg};color:{area_fg};">{r["area"]}</span><div class="sm-card-badges">{powder_badge_html}<span class="sm-badge" style="background:{color};">{r["status"]}</span></div></div>'
+            f'<h3 class="sm-resort-name"><a href="{r["url"]}" target="_blank" rel="noopener noreferrer">{r["name"]}</a></h3>'
+            f'{tags_html}'
+            f'<div class="sm-metrics">'
+            f'<div class="sm-metric"><span class="sm-metric-label">積雪量</span><span class="sm-metric-val">{snow_display}</span></div>'
+            f'<div class="sm-metric"><span class="sm-metric-label">リフト運行</span><span class="sm-metric-val">{lifts_display}</span></div>'
+            f'<div class="{snow24_cls}"><span class="sm-metric-label">24h降雪予報</span><span class="sm-metric-val">{snow24_val}</span></div>'
+            f'<div class="sm-metric"><span class="sm-metric-label">山頂付近気温</span><span class="sm-metric-val">{r["temp"]}</span></div>'
+            f'</div></div>'
+            f'<div><p class="sm-summary">{r["summary"]}</p>{fc_html}{guide_html}</div>'
+            f'</div>'
+        )
+
+    js = (
+        "<script>"
+        "document.addEventListener('DOMContentLoaded',function(){"
+        "var w=document.querySelector('.sm-snow-wrap');if(!w)return;"
+        "var btns=w.querySelectorAll('.sm-area-btn'),cards=w.querySelectorAll('.sm-snow-card'),"
+        "si=w.querySelector('.sm-search-input'),fc=w.querySelector('.sm-full-only'),"
+        "pc=w.querySelector('.sm-powder-only'),ce=w.querySelector('.sm-result-count'),ca='ALL';"
+        "function f(){var q=(si.value||'').trim().toLowerCase(),fo=fc.checked,po=pc.checked,v=0;"
+        "cards.forEach(function(c){var s=(ca==='ALL'||c.dataset.area===ca)&&(!q||c.dataset.name.indexOf(q)!==-1)&&(!fo||c.dataset.full==='1')&&(!po||c.dataset.powder==='1');"
+        "c.style.display=s?'':'none';if(s)v++;});ce.textContent=v+'件表示中';}"
+        "btns.forEach(function(b){b.addEventListener('click',function(){"
+        "btns.forEach(function(x){x.classList.remove('is-active');});b.classList.add('is-active');ca=b.dataset.area;si.value='';f();});});"
+        "si.addEventListener('input',function(){"
+        "if(ca!=='ALL'){ca='ALL';btns.forEach(function(x){x.classList.toggle('is-active',x.dataset.area==='ALL');});}"
+        "f();});"
+        "fc.addEventListener('change',f);pc.addEventListener('change',f);"
+        "});"
+        "</script>"
+    )
+
+    return (
+        "<!-- wp:html -->\n"
+        f"{css}"
+        '<div class="sm-snow-wrap">'
+        '<div class="sm-filter-panel">'
+        f'<div class="sm-panel-top"><div class="sm-panel-title">⛷️ 全国ゲレンデ積雪・運行速報</div><div class="sm-snow-updated">最終更新：{updated_str}（毎日自動更新）</div></div>'
+        f'<div class="sm-area-badges">{"".join(badge_buttons)}</div>'
+        '<div class="sm-controls-row">'
+        '<input type="text" class="sm-search-input" placeholder="スキー場名で検索（例：白馬、志賀、ニセコ）">'
+        '<div class="sm-check-group">'
+        '<label class="sm-check-label"><input type="checkbox" class="sm-full-only"> 全面滑走可のみ</label>'
+        '<label class="sm-check-label"><input type="checkbox" class="sm-powder-only"> ❄️ パウダー予報のみ</label>'
+        '</div>'
+        f'<span class="sm-result-count">{len(results)}件表示中</span>'
+        '</div></div>'
+        f'<div class="sm-snow-grid">{"".join(cards_html)}</div>'
+        '</div>'
+        f"{js}\n"
+        "<!-- /wp:html -->"
+    )
+
+
+def update_wordpress_post(post_id, html_content):
+    endpoint = f"{WP_URL}/wp-json/wp/v2/posts/{post_id}"
+    res = requests.post(
+        endpoint,
+        auth=(WP_USER, WP_APP_PASSWORD),
+        json={"content": html_content},
+        timeout=30,
+    )
+    res.raise_for_status()
+    log(f"WordPress post {post_id} updated successfully.")
+
+
+def main():
+    resorts = load_resorts()
+    model_name = get_available_gemini_model()
+    weather_list = get_all_open_meteo(resorts)
+
+    log("Fetching resort websites (fast pass + auto-discover)...")
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        fast_results = list(executor.map(fetch_page_text_fast, resorts))
+
+    fast_texts = [t for t, _ in fast_results]
+    discovered_urls = [u for _, u in fast_results]
+
+    pw_targets = [
+        (r, u)
+        for r, t, u in zip(resorts, fast_texts, discovered_urls)
+        if needs_playwright(r, t)
+    ]
+    pw_texts = fetch_with_playwright(pw_targets)
+
+    enriched_items = []
+    for r, w, fast_t in zip(resorts, weather_list, fast_texts):
+        final_text = pw_texts.get(r["name"]) or fast_t
+        enriched_items.append({
+            **r,
+            "snow_24h": w["snow_24h"],
+            "snow_24h_num": w["snow_24h_num"],
+            "temp": w["temp"],
+            "temp_num": w["temp_num"],
+            "est_snow_depth_cm": w["est_snow_depth_cm"],
+            "weekly": w["weekly"],
+            "page_text": final_text,
+        })
+
+    results = []
+    for i in range(0, len(enriched_items), GEMINI_BATCH_SIZE):
+        batch = enriched_items[i : i + GEMINI_BATCH_SIZE]
+        log(f"Analyzing batch {i // GEMINI_BATCH_SIZE + 1} ({len(batch)} resorts)...")
+        parsed_map = analyze_batch_with_gemini(model_name, batch)
+        for item in batch:
+            info = parsed_map[item["name"]]
+            results.append({**item, **info})
+        time.sleep(4)
+
+    # リフト情報が取れなかったスキー場をログに集計（resorts.json調整用）
+    missing_lifts = [r["name"] for r in results if (r.get("lifts") or "").strip() in ("", "-", "－", "不明")]
+    log(f"--- Missing lifts summary ({len(missing_lifts)}/{len(results)}) ---")
+    if missing_lifts:
+        log(", ".join(missing_lifts))
+
+    updated_str = datetime.now(JST).strftime("%Y年%m月%d日 %H:%M")
+    html = build_html(results, updated_str)
+    update_wordpress_post(TARGET_POST_ID, html)
+
+
+if __name__ == "__main__":
+    main()
