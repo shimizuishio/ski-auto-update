@@ -87,6 +87,7 @@
     "onsen": "あり（露天風呂「木林の湯」）",
     "feature": "霧氷テラスやアイスヴィレッジなど滑走以外の滞在体験も充実。",
     "url": "https://www.snowtomamu.jp/winter/ski/ski-slope/condition/",
+    "scrape_url": "https://www.snowtomamu.jp/winter/ski/ski-slope/condition/",
     "use_js": true,
     "course_ratio": {
       "beginner": 35,
@@ -1148,7 +1149,6 @@
     "onsen": "あり（駅直結「SPAガーラの湯」）",
     "feature": "新幹線駅直結で東京から最速71分。手ぶらレンタルも充実。",
     "url": "https://gala.co.jp/winter/gelande/",
-    "scrape_url": "https://surfsnow.jp/guide/htm/r0143s.htm",
     "use_js": true,
     "course_ratio": {
       "beginner": 35,
@@ -1874,6 +1874,7 @@
     "onsen": "あり（栂池温泉・栂の湯等）",
     "feature": "幅1.2kmの超ワイドな「鐘の鳴る丘ゲレンデ」と広大なツリーランが人気。",
     "url": "https://www.tsugaike.gr.jp/",
+    "scrape_url": "https://www.hakubavalley.com/weather/detail_tsugaike/",
     "use_js": true,
     "course_ratio": {
       "beginner": 50,
@@ -1911,6 +1912,8 @@
     "onsen": "あり（ホテルグリーンプラザ白馬内「美人の湯」）",
     "feature": "白馬エリア随一の豪雪と極上パウダー。ツリーランの聖地として世界的に人気。",
     "url": "https://www.hgp.co.jp/cortina/ski/",
+    "scrape_url": "https://www.hakubavalley.com/weather/detail_cortina/",
+    "use_js": true,
     "course_ratio": {
       "beginner": 40,
       "intermediate": 30,
@@ -1929,6 +1932,8 @@
     "onsen": "あり（白馬アルプスホテル内「若栗温泉」）",
     "feature": "100%天然雪の穴場ゲレンデ。コルチナと上部で連結し広大なエリアを滑走可。",
     "url": "https://www.hakunori.com/",
+    "scrape_url": "https://www.hakubavalley.com/weather/detail_norikura/",
+    "use_js": true,
     "course_ratio": {
       "beginner": 30,
       "intermediate": 40,
