@@ -2,7 +2,7 @@ name: Test Ski Resort ACF Update
 
 on:
   schedule:
-    - cron: '10 0 * * *'   # 毎日 日本時間 09:10（UTC 00:10）に実行
+    - cron: '17 0 * * *'   # 毎日 日本時間 09:17（UTC 00:17）に実行
   workflow_dispatch:       # 手動実行用
 
 jobs:
