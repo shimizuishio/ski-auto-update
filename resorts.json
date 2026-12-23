@@ -1677,6 +1677,7 @@
     "onsen": "あり（エスカルプラザ内「竜神の湯」）",
     "feature": "Hakuba47と上部で連結。白馬エリア最大級のナイターも人気。",
     "url": "https://www.hakubagoryu.jp/ski/gelande/slope-conditions/",
+    "scrape_url": "https://www.hakubavalley.com/weather/detail_goryu/",
     "use_js": true,
     "course_ratio": {
       "beginner": 35,
