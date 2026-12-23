@@ -6,7 +6,7 @@ import asyncio
 from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urljoin, urlparse, quote
 import requests
 from playwright.async_api import async_playwright
 
@@ -616,7 +616,7 @@ def get_area_style(area):
 
 
 def build_html(results, updated_str):
-    """案A（アルパイン・ブルー）＋ソート機能＋Googleマップ常時表示＋強風/雨注意・体感温度＋コース比率バー付きHTMLを生成"""
+    """案A（アルパイン・ブルー）＋ソート機能＋Googleマップ常時表示（map_destination対応）＋強風/雨注意・体感温度＋コース比率バー付きHTMLを生成"""
     areas = []
     area_counts = {}
     for r in results:
@@ -784,8 +784,9 @@ def build_html(results, updated_str):
             f'</details>'
         )
 
-        # Googleマップルートボタン（カード最下部に常時表示）
-        map_url = f'https://www.google.com/maps/dir/?api=1&destination={r["lat"]},{r["lon"]}'
+        # Googleマップルートボタン（map_destinationがあれば優先、なければ緯度経度）
+        dest = quote(r["map_destination"]) if r.get("map_destination") else f'{r["lat"]},{r["lon"]}'
+        map_url = f'https://www.google.com/maps/dir/?api=1&destination={dest}'
         map_btn_html = f'<a class="sm-map-btn" href="{map_url}" target="_blank" rel="noopener noreferrer">📍 Googleマップでルートを見る</a>'
 
         cards_html.append(
