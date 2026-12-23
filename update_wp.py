@@ -2,19 +2,24 @@ import os
 import re
 import json
 import time
+import asyncio
+from collections import defaultdict
 from datetime import datetime, timezone, timedelta
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import urljoin, urlparse
 import requests
-from playwright.sync_api import sync_playwright
+from playwright.async_api import async_playwright
 
 # ==========================================
-# 設定
+# 設定（有料枠・フル高速化版）
 # ==========================================
 TARGET_POST_ID = 4135
 RESORTS_FILE = "resorts.json"
-METEO_BATCH_SIZE = 50   # Open-Meteoの1回あたりの取得件数
-GEMINI_BATCH_SIZE = 3   # Geminiで1回にまとめて解析する件数（負荷軽減のため3件）
+METEO_BATCH_SIZE = 50    # Open-Meteoの1回あたりの取得件数
+GEMINI_BATCH_SIZE = 3    # Geminiで1回にまとめて解析する件数
+FAST_MAX_WORKERS = 16    # 通常HTTP取得の並列数
+PW_CONCURRENCY = 6       # Playwrightの同時タブ数（GitHub Actions向け最適値）
+GEMINI_MAX_WORKERS = 8   # Gemini APIの並列リクエスト数（有料枠向け）
 
 WP_URL = os.environ["WP_URL"].rstrip("/")
 WP_USER = os.environ["WP_USER"]
@@ -71,7 +76,7 @@ def wmo_to_icon(code):
 
 
 def get_available_gemini_model():
-    """無料枠が安定しているGemini Flashモデルを優先選択"""
+    """高速・低コストなGemini Flashモデルを優先選択"""
     preferred = [
         "models/gemini-2.0-flash",
         "models/gemini-2.0-flash-lite",
@@ -182,10 +187,10 @@ def get_all_open_meteo(resorts):
                 break
             except Exception as e:
                 log(f"Open-Meteo batch {i} retry {attempt + 1}/3: {e}")
-                time.sleep(3)
+                time.sleep(2)
         if not batch_ok:
             all_results.extend([dict(empty_weather) for _ in batch])
-        time.sleep(1)
+        time.sleep(0.2)
 
     log(f"Open-Meteo fetched {len(all_results)} resorts.")
     return all_results
@@ -293,7 +298,6 @@ def fetch_page_text_fast(resort):
                     sub_text = html_to_clean_text(sub_res.text)
                     if len(sub_text) > 200:
                         log(f"  [Auto-Discover] {resort['name']} -> {sub_url}")
-                        # 下層ページを優先しつつ、トップページの積雪情報も残す
                         combined = f"{sub_text[:7500]} {text[:2500]}".strip()
                         return combined[:10000], sub_url
                 except Exception as e:
@@ -315,75 +319,93 @@ def needs_playwright(resort, text):
     return hit_count < 2
 
 
-def fetch_with_playwright(targets):
-    """JS描画やiframe埋め込みが必要なページをPlaywright（Chrome）で安全に取得"""
+async def _fetch_single_url_async(context, sem, visit_url, resort_names):
+    """1URLを非同期Playwrightで取得（セマフォで同時タブ数を制御）"""
+    label = resort_names[0] if len(resort_names) == 1 else f"{resort_names[0]} (+{len(resort_names) - 1})"
+    async with sem:
+        log(f"  [Playwright] Visiting {label} ({visit_url})...")
+        page = await context.new_page()
+        page.set_default_timeout(15000)
+        try:
+            async def _handle_route(route):
+                if route.request.resource_type in ("image", "media", "font"):
+                    await route.abort()
+                else:
+                    await route.continue_()
+
+            await page.route("**/*", _handle_route)
+            await page.goto(visit_url, wait_until="domcontentloaded", timeout=20000)
+            try:
+                await page.wait_for_load_state("networkidle", timeout=5000)
+            except Exception:
+                pass
+            await page.wait_for_timeout(1500)
+
+            texts = []
+            for frame in page.frames[:6]:
+                try:
+                    raw_html = await frame.locator("html").inner_html(timeout=3000)
+                    if raw_html:
+                        t = html_to_clean_text(raw_html)
+                        if t:
+                            texts.append(t)
+                except Exception:
+                    pass
+
+            full_text = re.sub(r"\s+", " ", " ".join(texts)).strip()[:10000]
+            log(f"  [Playwright OK] {label}: {len(full_text)} chars")
+            return visit_url, full_text
+        except Exception as e:
+            log(f"  [Playwright Error] {label} ({visit_url}): {e}")
+            return visit_url, ""
+        finally:
+            try:
+                await page.close()
+            except Exception:
+                pass
+
+
+async def _fetch_with_playwright_async(targets):
+    """ユニークURLごとにグルーピングし、非同期並列で高速取得"""
     results = {}
-    url_cache = {}
     if not targets:
         return results
 
-    log(f"Launching Playwright for {len(targets)} JS/protected sites...")
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        context = browser.new_context(
+    # 同じURL（ニセコ4山など）をまとめて1回だけ取得する
+    url_to_names = defaultdict(list)
+    for r, visit_url in targets:
+        url_to_names[visit_url].append(r["name"])
+
+    log(f"Launching Playwright (async x{PW_CONCURRENCY}) for {len(url_to_names)} unique URLs ({len(targets)} resorts)...")
+    sem = asyncio.Semaphore(PW_CONCURRENCY)
+
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True)
+        context = await browser.new_context(
             user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
             locale="ja-JP",
-            ignore_https_errors=True,  # SSL証明書エラーのサイトも取得
+            ignore_https_errors=True,
         )
 
-        for r, visit_url in targets:
-            # 同じURL（ニセコ4山など）はキャッシュを使い回して高速化
-            if visit_url in url_cache:
-                results[r["name"]] = url_cache[visit_url]
-                log(f"  [Playwright Cache] {r['name']}: {len(url_cache[visit_url])} chars")
-                continue
+        tasks = [
+            _fetch_single_url_async(context, sem, visit_url, names)
+            for visit_url, names in url_to_names.items()
+        ]
+        fetched = await asyncio.gather(*tasks)
+        await browser.close()
 
-            log(f"  [Playwright] Visiting {r['name']} ({visit_url})...")
-            page = context.new_page()
-            page.set_default_timeout(15000)
-            try:
-                # 画像・動画・フォントを遮断して読み込みを高速化＆フリーズ防止
-                page.route(
-                    "**/*",
-                    lambda route: route.abort()
-                    if route.request.resource_type in ("image", "media", "font")
-                    else route.continue_(),
-                )
-                page.goto(visit_url, wait_until="domcontentloaded", timeout=20000)
-                try:
-                    page.wait_for_load_state("networkidle", timeout=5000)
-                except Exception:
-                    pass
-                page.wait_for_timeout(1500)
+    for visit_url, full_text in fetched:
+        for name in url_to_names[visit_url]:
+            results[name] = full_text
 
-                # 3秒タイムアウト付きでHTMLを取得し、フリーズを完全に防止しつつ画像alt属性を保持
-                texts = []
-                for frame in page.frames[:6]:
-                    try:
-                        raw_html = frame.locator("html").inner_html(timeout=3000)
-                        if raw_html:
-                            t = html_to_clean_text(raw_html)
-                            if t:
-                                texts.append(t)
-                    except Exception:
-                        pass
-
-                full_text = re.sub(r"\s+", " ", " ".join(texts)).strip()[:10000]
-                results[r["name"]] = full_text
-                url_cache[visit_url] = full_text
-                log(f"  [Playwright OK] {r['name']}: {len(full_text)} chars")
-            except Exception as e:
-                log(f"  [Playwright Error] {r['name']} ({visit_url}): {e}")
-                results[r["name"]] = ""
-            finally:
-                # 1サイトごとにタブを閉じて連鎖エラーを防止
-                try:
-                    page.close()
-                except Exception:
-                    pass
-
-        browser.close()
     return results
+
+
+def fetch_with_playwright(targets):
+    """非同期Playwrightのラッパー"""
+    if not targets:
+        return {}
+    return asyncio.run(_fetch_with_playwright_async(targets))
 
 
 def analyze_batch_with_gemini(model_name, batch_items, allow_fallback=True):
@@ -403,7 +425,6 @@ def analyze_batch_with_gemini(model_name, batch_items, allow_fallback=True):
     blocks = []
     for item in valid_items:
         total_l = item.get("total_lifts") or "不明"
-        # 1件あたりの文字数を最大7000文字に抑えてタイムアウト・JSON破損を防止
         blocks.append(f"### スキー場名: {item['name']}（総リフト数: {total_l}基）\n{item['page_text'][:7000]}")
     combined_text = "\n\n".join(blocks)
 
@@ -439,7 +460,7 @@ def analyze_batch_with_gemini(model_name, batch_items, allow_fallback=True):
         try:
             res = requests.post(endpoint, json=payload, timeout=60)
             if res.status_code in (429, 500, 502, 503, 504):
-                wait_sec = 10 * (attempt + 1)
+                wait_sec = 4 * (attempt + 1)
                 log(f"Gemini {res.status_code} error, retrying in {wait_sec}s ({attempt + 1}/4)...")
                 time.sleep(wait_sec)
                 continue
@@ -461,7 +482,7 @@ def analyze_batch_with_gemini(model_name, batch_items, allow_fallback=True):
             break
         except Exception as e:
             log(f"Gemini batch error (attempt {attempt + 1}/4): {e}")
-            time.sleep(5)
+            time.sleep(2)
 
     # バッチで取得漏れがあった場合、1件ずつ個別リトライして救済
     if allow_fallback and len(valid_items) > 1:
@@ -469,7 +490,7 @@ def analyze_batch_with_gemini(model_name, batch_items, allow_fallback=True):
         if missed:
             log(f"  [Fallback] Retrying {len(missed)} missed resorts individually...")
             for item in missed:
-                time.sleep(2)
+                time.sleep(0.5)
                 single_res = analyze_batch_with_gemini(model_name, [item], allow_fallback=False)
                 results_map[item["name"]] = single_res[item["name"]]
 
@@ -788,12 +809,13 @@ def update_wordpress_post(post_id, html_content):
 
 
 def main():
+    t0 = time.time()
     resorts = load_resorts()
     model_name = get_available_gemini_model()
     weather_list = get_all_open_meteo(resorts)
 
-    log("Fetching resort websites (fast pass + auto-discover)...")
-    with ThreadPoolExecutor(max_workers=8) as executor:
+    log(f"Fetching resort websites (fast pass x{FAST_MAX_WORKERS} + auto-discover)...")
+    with ThreadPoolExecutor(max_workers=FAST_MAX_WORKERS) as executor:
         fast_results = list(executor.map(fetch_page_text_fast, resorts))
 
     fast_texts = [t for t, _ in fast_results]
@@ -820,15 +842,38 @@ def main():
             "page_text": final_text,
         })
 
-    results = []
-    for i in range(0, len(enriched_items), GEMINI_BATCH_SIZE):
-        batch = enriched_items[i : i + GEMINI_BATCH_SIZE]
-        log(f"Analyzing batch {i // GEMINI_BATCH_SIZE + 1} ({len(batch)} resorts)...")
-        parsed_map = analyze_batch_with_gemini(model_name, batch)
-        for item in batch:
-            info = parsed_map[item["name"]]
-            results.append({**item, **info})
-        time.sleep(4)
+    # Gemini API 並列解析（待機時間なし・有料枠向け）
+    batches = [
+        enriched_items[i : i + GEMINI_BATCH_SIZE]
+        for i in range(0, len(enriched_items), GEMINI_BATCH_SIZE)
+    ]
+    log(f"Analyzing {len(enriched_items)} resorts in {len(batches)} batches (parallel x{GEMINI_MAX_WORKERS})...")
+
+    all_parsed = {}
+    with ThreadPoolExecutor(max_workers=GEMINI_MAX_WORKERS) as executor:
+        future_to_idx = {
+            executor.submit(analyze_batch_with_gemini, model_name, batch): idx
+            for idx, batch in enumerate(batches, 1)
+        }
+        for future in as_completed(future_to_idx):
+            idx = future_to_idx[future]
+            try:
+                parsed_map = future.result()
+                all_parsed.update(parsed_map)
+            except Exception as e:
+                log(f"Batch {idx} unexpected error: {e}")
+
+    # 元のresorts.jsonの並び順を維持して結合
+    default_info = {
+        "status": "公式サイト参照",
+        "snow_depth": "-",
+        "lifts": "-",
+        "summary": "最新情報は公式サイトをご確認ください。",
+    }
+    results = [
+        {**item, **all_parsed.get(item["name"], default_info)}
+        for item in enriched_items
+    ]
 
     # リフト情報が取れなかったスキー場をログに集計（resorts.json調整用）
     missing_lifts = [r["name"] for r in results if (r.get("lifts") or "").strip() in ("", "-", "－", "不明")]
@@ -840,6 +885,10 @@ def main():
     html = build_html(results, updated_str)
     update_wordpress_post(TARGET_POST_ID, html)
 
+    elapsed = time.time() - t0
+    log(f"Total elapsed time: {elapsed:.1f}s ({elapsed / 60:.1f} min)")
+
 
 if __name__ == "__main__":
     main()
+```[cite: 7]
