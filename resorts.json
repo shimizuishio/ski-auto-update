@@ -1736,6 +1736,7 @@
     "feature": "日本最高標高2,307mのゲレンデ。雲海と絶景の山頂パン屋が名物。",
     "url": "https://yokoteyama2307.com/",
     "scrape_url": "https://shigakogen-ski.or.jp/lift/yokoteyama-shibutoge/",
+    "map_destination": "横手山スキーセンター レストハウスあかり",
     "use_js": true,
     "course_ratio": {
       "beginner": 35,
