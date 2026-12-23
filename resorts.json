@@ -11,7 +11,6 @@
     "onsen": "あり（周辺に日帰り温泉多数）",
     "feature": "世界屈指のパウダースノーと広大なゲレンデを誇るニセコ最大の拠点。",
     "url": "https://www.grand-hirafu.jp/snow/status/",
-    "scrape_url": "https://www.niseko.ne.jp/ja/niseko-lift-status/",
     "use_js": true,
     "course_ratio": {
       "beginner": 30,
