@@ -1657,6 +1657,7 @@
     "onsen": "あり（八方温泉・日帰り施設多数）",
     "feature": "標高差1,071mを誇る日本有数の本格山岳スキー場。",
     "url": "https://www.happo-one.jp/gelande/lift/",
+    "scrape_url": "https://www.hakubavalley.com/weather/detail_happo/",
     "use_js": true,
     "course_ratio": {
       "beginner": 30,
