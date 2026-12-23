@@ -330,6 +330,7 @@
     "onsen": "あり（旭岳温泉街直結）",
     "feature": "ロープウェイ1本で標高1,600mへ。日本最高峰のバックカントリー＆パウダー。",
     "url": "https://asahidake.hokkaido.jp/ja/",
+    "map_destination": "大雪山旭岳ロープウェイ 山麓駅",
     "course_ratio": {
       "beginner": 0,
       "intermediate": 40,
@@ -348,6 +349,7 @@
     "onsen": "あり（層雲峡温泉街直結）",
     "feature": "日本で最も早く天然雪でオープンすることで知られる本格山岳エリア。",
     "url": "https://www.rinyu.co.jp/kurodake/",
+    "map_destination": "大雪山層雲峡・黒岳ロープウェイ",
     "course_ratio": {
       "beginner": 20,
       "intermediate": 50,
@@ -894,6 +896,7 @@
     "onsen": "あり（近隣に白布温泉・新高湯温泉）",
     "feature": "標高1,820mの「本州屈指のパウダー」と5月までのロングシーズンが魅力。",
     "url": "https://www.winter.tengendai.jp/",
+    "map_destination": "天元台高原ロープウェイ 湯元駅",
     "course_ratio": {
       "beginner": 30,
       "intermediate": 40,
@@ -1130,6 +1133,7 @@
     "onsen": "近隣にあり（街道の湯など）",
     "feature": "標高が高く11月下旬〜5月下旬まで滑れるロングシーズン＆豪雪エリア。",
     "url": "https://www.princehotels.co.jp/ski/kagura/winter/coursemap/",
+    "map_destination": "かぐらスキー場 みつまたステーション",
     "use_js": true,
     "course_ratio": {
       "beginner": 35,
@@ -1350,6 +1354,7 @@
     "onsen": "近隣にあり（水上温泉郷・土合周辺）",
     "feature": "ロープウェイで一気に標高1,319mへ。日本屈指の豪雪と急斜面パウダー。",
     "url": "https://tanigawadake-joch.com/",
+    "map_destination": "谷川岳ヨッホ by 星野リゾート",
     "course_ratio": {
       "beginner": 20,
       "intermediate": 40,
@@ -2767,6 +2772,7 @@
     "onsen": "近隣にあり（比良とぴあ・雄琴温泉）",
     "feature": "琵琶湖を一望する絶景ロープウェイ＆テラス。京都・大阪からのアクセス抜群。",
     "url": "https://www.biwako-valley.com/winter/",
+    "map_destination": "びわ湖バレイ ロープウェイ山麓駅",
     "use_js": true,
     "course_ratio": {
       "beginner": 35,
