@@ -616,7 +616,7 @@ def get_area_style(area):
 
 
 def build_html(results, updated_str):
-    """案A（アルパイン・ブルー）＋ソート機能＋Googleマップルート＋強風/雨注意・体感温度＋コース比率バー付きHTMLを生成"""
+    """案A（アルパイン・ブルー）＋ソート機能＋Googleマップ常時表示＋強風/雨注意・体感温度＋コース比率バー付きHTMLを生成"""
     areas = []
     area_counts = {}
     for r in results:
@@ -698,7 +698,7 @@ def build_html(results, updated_str):
         ".sm-guide-list li{padding:4px 0;border-bottom:1px solid #f1f5f9;}"
         ".sm-guide-list li:last-child{border-bottom:none;}"
         ".sm-guide-k{font-weight:700;color:#0f172a;margin-right:4px;}"
-        ".sm-map-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:100%;box-sizing:border-box;margin-top:8px;padding:7px 10px;border-radius:8px;background:#f0f9ff;border:1px solid #bae6fd;color:#0369a1;font-size:11.5px;font-weight:700;text-decoration:none;transition:background .15s;}"
+        ".sm-map-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:100%;box-sizing:border-box;margin-top:10px;padding:7px 10px;border-radius:8px;background:#f0f9ff;border:1px solid #bae6fd;color:#0369a1;font-size:11.5px;font-weight:700;text-decoration:none;transition:background .15s;}"
         ".sm-map-btn:hover{background:#e0f2fe;color:#0c4a6e;}"
         ".sm-guide-note{margin:6px 0 0;font-size:10.5px;color:#64748b;line-height:1.4;}"
         "</style>"
@@ -766,7 +766,7 @@ def build_html(results, updated_str):
             if fc_rows else ""
         )
 
-        # 駐車場・アクセス・施設ガイド折りたたみ（Googleマップルートボタン＆注記付き）
+        # 駐車場・アクセス・施設ガイド折りたたみ（注記付き）
         guide_items = []
         if r.get("parking"):
             guide_items.append(f'<li><span class="sm-guide-k">🅿️ 駐車場：</span>{r["parking"]}</li>')
@@ -777,15 +777,16 @@ def build_html(results, updated_str):
             guide_items.append(f'<li><span class="sm-guide-k">♨️ 温泉：</span>{onsen_val}</li>')
         if r.get("feature"):
             guide_items.append(f'<li><span class="sm-guide-k">⛷️ 特徴：</span>{r["feature"]}</li>')
-        map_url = f'https://www.google.com/maps/dir/?api=1&destination={r["lat"]},{r["lon"]}'
-        map_btn_html = f'<a class="sm-map-btn" href="{map_url}" target="_blank" rel="noopener noreferrer">📍 Googleマップでルートを見る</a>'
         guide_html = (
             f'<details class="sm-fc-details"><summary>🅿️ 駐車場・温泉・施設ガイド</summary>'
             f'<ul class="sm-guide-list">{"".join(guide_items)}</ul>'
-            f'{map_btn_html}'
             f'<p class="sm-guide-note">※駐車料金・ナイター営業・施設情報は変動する場合があるため、来場前に公式サイトをご確認ください。</p>'
             f'</details>'
         )
+
+        # Googleマップルートボタン（カード最下部に常時表示）
+        map_url = f'https://www.google.com/maps/dir/?api=1&destination={r["lat"]},{r["lon"]}'
+        map_btn_html = f'<a class="sm-map-btn" href="{map_url}" target="_blank" rel="noopener noreferrer">📍 Googleマップでルートを見る</a>'
 
         cards_html.append(
             f'<div class="sm-snow-card" style="border-top-color:{color};" '
@@ -802,7 +803,7 @@ def build_html(results, updated_str):
             f'<div class="{snow24_cls}"><span class="sm-metric-label">24h降雪予報</span><span class="sm-metric-val">{snow24_val}</span></div>'
             f'<div class="sm-metric"><span class="sm-metric-label">山頂付近気温</span><span class="sm-metric-val">{r["temp"]}{temp_sub_html}</span></div>'
             f'</div>{ratio_html}</div>'
-            f'<div><p class="sm-summary">{r["summary"]}</p>{fc_html}{guide_html}</div>'
+            f'<div><p class="sm-summary">{r["summary"]}</p>{fc_html}{guide_html}{map_btn_html}</div>'
             f'</div>'
         )
 
