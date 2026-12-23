@@ -436,6 +436,7 @@ def analyze_batch_with_gemini(model_name, batch_items, allow_fallback=True):
 ※ページ内に「運行中 2/17」などの集計数字があっても、表の中に「運行待ち」のリフトがある場合は、必ず「運行中」と「運行待ち」の合計本数を数えてliftsに記載してください。
 ※上記に該当するリフトが1本でも確認できれば、statusは「一部滑走可」または「全面滑走可」とし、liftsに運行本数（例: 12/15基）を記載してください。
 ※テキスト内にリフトの運行状況が全く見当たらない場合は、推測で「0/○基」とせず、必ず lifts は "-" としてください（「全リフト運休」と明記されている場合のみ 0/○基）。
+※テキストが「アクセス制限」「403 Forbidden」「Access Denied」「認証」「ロボット」などのエラー画面だった場合は、絶対に「クローズ」「滑走不可」とせず、statusは「公式サイト参照」、snow_depthとliftsは"-"、summaryは「最新情報は公式サイトをご確認ください。」としてください。
 
 [
   {{
@@ -502,7 +503,8 @@ def resolve_snow_depth(official_val, est_cm):
     val = (official_val or "").strip()
     is_missing = (
         not val
-        or val in ("-", "－", "不明", "なし", "N/A")
+        or not re.search(r"\d", val)
+        or val in ("-", "－", "–", "不明", "なし", "N/A")
         or "参照" in val
         or "確認" in val
     )
@@ -518,7 +520,7 @@ def resolve_lifts(official_val, total_lifts):
     val = (official_val or "").strip()
     is_missing = (
         not val
-        or val in ("-", "－", "不明", "なし", "N/A")
+        or val in ("-", "－", "–", "不明", "なし", "N/A")
         or "参照" in val
         or "確認" in val
     )
