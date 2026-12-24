@@ -702,7 +702,7 @@ def build_html(results, updated_str):
         ".sm-3d-btn:hover{background:linear-gradient(135deg,#1e293b 0%,#0284c7 100%);border-color:#0284c7;}"
         ".sm-map-btn{background:#f0f9ff;border:1px solid #bae6fd;color:#0369a1;}"
         ".sm-map-btn:hover{background:#e0f2fe;color:#0c4a6e;}"
-        /* 3Dコースマップモーダル */
+        #/* 3Dコースマップモーダル */
         ".sm-3d-modal{position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,.78);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;}"
         ".sm-3d-modal.is-open{display:flex;}"
         ".sm-3d-dialog{width:100%;max-width:860px;max-height:94vh;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,.25);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.55);}"
