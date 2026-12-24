@@ -6,6 +6,7 @@ import requests
 
 RESORTS_FILE = "resorts.json"
 OUT_DIR = "courses"
+BATCH_SIZE = 15
 OVERPASS_URLS = [
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
@@ -40,48 +41,26 @@ def map_diff(d):
     return "intermediate"
 
 
-def fetch_resort_courses(lat, lon):
-    query = (
-        "[out:json][timeout:25];"
-        f'(way["piste:type"="downhill"](around:3500,{lat},{lon});'
-        f'way["aerialway"~"chair_lift|gondola|cable_car|drag_lift|t-bar|platter|mixed_lift"](around:3500,{lat},{lon}););'
-        "out body geom;"
-    )
+def fetch_batch(batch):
+    parts = []
+    for r in batch:
+        lat, lon = r["lat"], r["lon"]
+        parts.append(f'way["piste:type"="downhill"](around:3500,{lat},{lon});')
+        parts.append(
+            f'way["aerialway"~"chair_lift|gondola|cable_car|drag_lift|t-bar|platter|mixed_lift"](around:3500,{lat},{lon});'
+        )
+    query = "[out:json][timeout:45];(" + "".join(parts) + ");out body geom;"
+
     for url in OVERPASS_URLS:
-        for attempt in range(3):
+        for attempt in range(2):
             try:
-                res = requests.post(url, data={"data": query}, timeout=35)
+                res = requests.post(url, data={"data": query}, timeout=55)
                 if res.status_code in (429, 504):
-                    time.sleep(5 * (attempt + 1))
+                    print(f"  Rate limit/timeout ({res.status_code}) on {url}, waiting...", flush=True)
+                    time.sleep(5)
                     continue
                 res.raise_for_status()
-                data = res.json()
-                feats = []
-                for el in data.get("elements", []):
-                    if el.get("type") != "way" or not el.get("geometry"):
-                        continue
-                    coords = [[round(pt["lon"], 5), round(pt["lat"], 5)] for pt in el["geometry"]]
-                    if len(coords) < 2:
-                        continue
-                    tags = el.get("tags", {})
-                    is_lift = "aerialway" in tags
-                    nm = (
-                        tags.get("name:ja")
-                        or tags.get("name")
-                        or tags.get("piste:name")
-                        or ("リフト" if is_lift else "コース")
-                    )
-                    feats.append({
-                        "type": "Feature",
-                        "geometry": {"type": "LineString", "coordinates": coords},
-                        "properties": {
-                            "kind": "lift" if is_lift else "piste",
-                            "diff": "" if is_lift else map_diff(tags.get("piste:difficulty")),
-                            "name": nm,
-                            "len": line_len_m(coords),
-                        },
-                    })
-                return {"type": "FeatureCollection", "features": feats}
+                return res.json().get("elements", [])
             except Exception as e:
                 print(f"  Retry ({url}): {e}", flush=True)
                 time.sleep(3)
@@ -93,22 +72,65 @@ def main():
     with open(RESORTS_FILE, "r", encoding="utf-8") as f:
         resorts = json.load(f)
 
-    for i, r in enumerate(resorts, 1):
+    targets = []
+    for r in resorts:
         key = f"{float(r['lat']):.4f}_{float(r['lon']):.4f}"
         out_path = os.path.join(OUT_DIR, f"{key}.json")
-        if os.path.exists(out_path):
-            print(f"[{i}/{len(resorts)}] Skip (exists): {r['name']}", flush=True)
+        if not os.path.exists(out_path):
+            targets.append((r, out_path))
+
+    print(f"Total to fetch: {len(targets)} resorts (batch size: {BATCH_SIZE})", flush=True)
+
+    for i in range(0, len(targets), BATCH_SIZE):
+        chunk = targets[i : i + BATCH_SIZE]
+        batch_resorts = [r for r, _ in chunk]
+        print(f"Batch {i // BATCH_SIZE + 1}/{(len(targets) + BATCH_SIZE - 1) // BATCH_SIZE} ({len(chunk)} resorts)...", flush=True)
+
+        elements = fetch_batch(batch_resorts)
+        if elements is None:
+            print("  -> Batch failed, skipping.", flush=True)
             continue
 
-        print(f"[{i}/{len(resorts)}] Fetching: {r['name']}...", flush=True)
-        fc = fetch_resort_courses(r["lat"], r["lon"])
-        if fc is not None:
+        # 取得したコース・リフトを各スキー場（半径3.8km以内）に振り分け
+        parsed_feats = []
+        for el in elements:
+            if el.get("type") != "way" or not el.get("geometry"):
+                continue
+            coords = [[round(pt["lon"], 5), round(pt["lat"], 5)] for pt in el["geometry"]]
+            if len(coords) < 2:
+                continue
+            tags = el.get("tags", {})
+            is_lift = "aerialway" in tags
+            nm = (
+                tags.get("name:ja")
+                or tags.get("name")
+                or tags.get("piste:name")
+                or ("リフト" if is_lift else "コース")
+            )
+            mid = coords[len(coords) // 2]
+            parsed_feats.append((
+                mid,
+                {
+                    "type": "Feature",
+                    "geometry": {"type": "LineString", "coordinates": coords},
+                    "properties": {
+                        "kind": "lift" if is_lift else "piste",
+                        "diff": "" if is_lift else map_diff(tags.get("piste:difficulty")),
+                        "name": nm,
+                        "len": line_len_m(coords),
+                    },
+                },
+            ))
+
+        for r, out_path in chunk:
+            r_pt = [float(r["lon"]), float(r["lat"])]
+            r_feats = [feat for mid, feat in parsed_feats if dist_m(r_pt, mid) <= 3800]
+            fc = {"type": "FeatureCollection", "features": r_feats}
             with open(out_path, "w", encoding="utf-8") as f:
                 json.dump(fc, f, ensure_ascii=False, separators=(",", ":"))
-            print(f"  -> Saved {len(fc['features'])} features", flush=True)
-        else:
-            print(f"  -> Failed: {r['name']}", flush=True)
-        time.sleep(1.5)
+            print(f"  -> {r['name']}: {len(r_feats)} features", flush=True)
+
+        time.sleep(2)
 
 
 if __name__ == "__main__":
