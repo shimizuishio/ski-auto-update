@@ -3,6 +3,7 @@ import re
 import json
 import time
 import asyncio
+from html import escape
 from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -229,7 +230,6 @@ def html_to_clean_text(raw_html):
         raw_html,
         flags=re.S | re.I,
     )
-    # <img ... alt="運行中"> のようなステータス画像をテキストとして残す
     html = re.sub(
         r'<img[^>]+alt=["\']([^"\']{1,20})["\'][^>]*>',
         r" [\1] ",
@@ -306,7 +306,6 @@ def fetch_page_text_fast(resort):
         raw_html = res.text
         text = html_to_clean_text(raw_html)
 
-        # scrape_url未指定 かつ リフト運行ワードが不足している場合のみ下層ページを探索
         lift_hits = sum(1 for kw in ("運行中", "運休", "営業中", "滑走可", "運行状況", "運行予定") if kw in text)
         if not resort.get("scrape_url") and lift_hits < 2:
             sub_url = find_snow_report_url(url, raw_html)
@@ -391,7 +390,6 @@ async def _fetch_with_playwright_async(targets):
     if not targets:
         return results
 
-    # 同じURL（ニセコ4山など）をまとめて1回だけ取得する
     url_to_names = defaultdict(list)
     for r, visit_url in targets:
         url_to_names[visit_url].append(r["name"])
@@ -505,7 +503,6 @@ def analyze_batch_with_gemini(model_name, batch_items, allow_fallback=True):
             log(f"Gemini batch error (attempt {attempt + 1}/4): {e}")
             time.sleep(2)
 
-    # バッチで取得漏れがあった場合、1件ずつ個別リトライして救済
     if allow_fallback and len(valid_items) > 1:
         missed = [item for item in valid_items if item["name"] not in parsed_names]
         if missed:
@@ -616,7 +613,7 @@ def get_area_style(area):
 
 
 def build_html(results, updated_str):
-    """案A（アルパイン・ブルー）＋ソート機能＋Googleマップ常時表示（map_destination対応）＋強風/雨注意・体感温度＋コース比率バー付きHTMLを生成"""
+    """案A（アルパイン・ブルー）＋MapLibre GL JS 3Dコースマップモーダル＋ソート機能＋Googleマップ常時表示HTMLを生成"""
     areas = []
     area_counts = {}
     for r in results:
@@ -698,9 +695,42 @@ def build_html(results, updated_str):
         ".sm-guide-list li{padding:4px 0;border-bottom:1px solid #f1f5f9;}"
         ".sm-guide-list li:last-child{border-bottom:none;}"
         ".sm-guide-k{font-weight:700;color:#0f172a;margin-right:4px;}"
-        ".sm-map-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;width:100%;box-sizing:border-box;margin-top:10px;padding:7px 10px;border-radius:8px;background:#f0f9ff;border:1px solid #bae6fd;color:#0369a1;font-size:11.5px;font-weight:700;text-decoration:none;transition:background .15s;}"
-        ".sm-map-btn:hover{background:#e0f2fe;color:#0c4a6e;}"
         ".sm-guide-note{margin:6px 0 0;font-size:10.5px;color:#64748b;line-height:1.4;}"
+        ".sm-card-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}"
+        ".sm-3d-btn,.sm-map-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;padding:8px 8px;border-radius:8px;font-size:11.5px;font-weight:700;text-decoration:none;cursor:pointer;transition:all .15s;white-space:nowrap;}"
+        ".sm-3d-btn{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%);border:1px solid #1e3a8a;color:#fff;}"
+        ".sm-3d-btn:hover{background:linear-gradient(135deg,#1e293b 0%,#0284c7 100%);border-color:#0284c7;}"
+        ".sm-map-btn{background:#f0f9ff;border:1px solid #bae6fd;color:#0369a1;}"
+        ".sm-map-btn:hover{background:#e0f2fe;color:#0c4a6e;}"
+        /* 3Dコースマップモーダル */
+        ".sm-3d-modal{position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,.78);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;}"
+        ".sm-3d-modal.is-open{display:flex;}"
+        ".sm-3d-dialog{width:100%;max-width:860px;max-height:94vh;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,.25);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.55);}"
+        ".sm-3d-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(148,163,184,.18);background:#0b1120;}"
+        ".sm-3d-title-wrap{min-width:0;}"
+        ".sm-3d-title{margin:0;font-size:15px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}"
+        ".sm-3d-sub{font-size:11px;color:#94a3b8;margin-top:2px;}"
+        ".sm-3d-close{border:1px solid rgba(148,163,184,.3);background:rgba(255,255,255,.08);color:#fff;width:32px;height:32px;border-radius:999px;font-size:18px;line-height:1;cursor:pointer;flex-shrink:0;}"
+        ".sm-3d-close:hover{background:rgba(255,255,255,.2);}"
+        ".sm-3d-bars{padding:10px 14px;display:flex;flex-direction:column;gap:8px;background:#0f172a;border-bottom:1px solid rgba(148,163,184,.15);}"
+        ".sm-3d-bar-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;}"
+        ".sm-3d-seg{display:inline-flex;background:#1e293b;border-radius:999px;padding:3px;gap:2px;}"
+        ".sm-3d-seg-btn{border:none;background:transparent;color:#cbd5e1;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;cursor:pointer;transition:all .15s;}"
+        ".sm-3d-seg-btn.is-active{background:#fff;color:#0f172a;}"
+        ".sm-3d-diff-group{display:flex;flex-wrap:wrap;gap:6px;}"
+        ".sm-3d-diff-btn{border:1px solid rgba(148,163,184,.3);background:#1e293b;color:#e2e8f0;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;}"
+        ".sm-3d-diff-btn.is-active{border-color:#38bdf8;background:rgba(56,189,248,.18);color:#fff;}"
+        ".sm-3d-canvas-wrap{position:relative;width:100%;height:440px;max-height:56vh;background:#1e293b;}"
+        "#sm-3d-map{width:100%;height:100%;}"
+        ".sm-3d-status{position:absolute;top:10px;left:10px;z-index:5;background:rgba(15,23,42,.82);color:#e0f2fe;font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:999px;border:1px solid rgba(125,211,252,.3);pointer-events:none;}"
+        ".sm-3d-foot{padding:10px 14px;background:#0b1120;border-top:1px solid rgba(148,163,184,.18);}"
+        ".sm-3d-info{font-size:12px;color:#cbd5e1;line-height:1.5;min-height:20px;}"
+        ".sm-3d-info strong{color:#fff;}"
+        ".sm-3d-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:11px;color:#94a3b8;align-items:center;}"
+        ".sm-3d-leg-item{display:inline-flex;align-items:center;gap:5px;}"
+        ".sm-3d-line{display:inline-block;width:14px;height:3px;border-radius:2px;}"
+        ".sm-3d-line-lift{border-top:2px dashed #e2e8f0;height:0;}"
+        "@media(max-width:600px){.sm-3d-canvas-wrap{height:52vh;}.sm-3d-seg-btn{padding:5px 9px;font-size:11.5px;}}"
         "</style>"
     )
 
@@ -709,7 +739,7 @@ def build_html(results, updated_str):
     ]
     for a in areas:
         badge_buttons.append(
-            f'<button type="button" class="sm-area-btn" data-area="{a}">{a}<span class="sm-area-count">({area_counts[a]})</span></button>'
+            f'<button type="button" class="sm-area-btn" data-area="{escape(a)}">{escape(a)}<span class="sm-area-count">({area_counts[a]})</span></button>'
         )
 
     cards_html = []
@@ -721,6 +751,8 @@ def build_html(results, updated_str):
         lifts_display = resolve_lifts(r["lifts"], r.get("total_lifts"))
         ratio_html = build_course_ratio_html(r.get("course_ratio"))
         elev_num = r.get("elevation") or 0
+        safe_name = escape(r["name"])
+        safe_area = escape(r["area"])
 
         snow_24h_num = r.get("snow_24h_num", 0.0)
         is_powder = snow_24h_num >= 10.0
@@ -729,7 +761,6 @@ def build_html(results, updated_str):
         snow24_cls = "sm-metric sm-metric-powder" if is_powder else "sm-metric"
         snow24_val = f'❄️ {r["snow_24h"]}' if is_powder else r["snow_24h"]
 
-        # 道路状況・強風・雨/湿雪・ナイター・温泉のコンパクトタグ
         temp_num = r.get("temp_num")
         wind_num = r.get("wind_speed_num")
         rain_24h_num = r.get("rain_24h_num", 0.0)
@@ -747,7 +778,6 @@ def build_html(results, updated_str):
             tags.append('<span class="sm-tag sm-tag-onsen">♨️ 温泉あり</span>')
         tags_html = f'<div class="sm-tags">{"".join(tags)}</div>'
 
-        # 体感温度・風速のサブ表示
         sub_parts = []
         if r.get("apparent_temp_num") is not None:
             sub_parts.append(f'体感 {r["apparent_temp_num"]:.1f}℃')
@@ -755,7 +785,6 @@ def build_html(results, updated_str):
             sub_parts.append(f'風 {wind_num:.1f}m/s')
         temp_sub_html = f'<span class="sm-est-tag">{" / ".join(sub_parts)}</span>' if sub_parts else ""
 
-        # 週間予報折りたたみ
         fc_rows = "".join(
             f'<tr><td>{d["date"]}</td><td>{d["icon"]}</td><td class="sm-fc-snow">{d["snow"]}</td><td>{d["temp"]}</td></tr>'
             for d in r.get("weekly", [])
@@ -766,17 +795,16 @@ def build_html(results, updated_str):
             if fc_rows else ""
         )
 
-        # 駐車場・アクセス・施設ガイド折りたたみ（注記付き）
         guide_items = []
         if r.get("parking"):
-            guide_items.append(f'<li><span class="sm-guide-k">🅿️ 駐車場：</span>{r["parking"]}</li>')
+            guide_items.append(f'<li><span class="sm-guide-k">🅿️ 駐車場：</span>{escape(r["parking"])}</li>')
         guide_items.append(f'<li><span class="sm-guide-k">🚗 道路目安：</span>{road_detail}</li>')
         if nighter_val:
-            guide_items.append(f'<li><span class="sm-guide-k">🌙 ナイター：</span>{nighter_val}</li>')
+            guide_items.append(f'<li><span class="sm-guide-k">🌙 ナイター：</span>{escape(nighter_val)}</li>')
         if onsen_val:
-            guide_items.append(f'<li><span class="sm-guide-k">♨️ 温泉：</span>{onsen_val}</li>')
+            guide_items.append(f'<li><span class="sm-guide-k">♨️ 温泉：</span>{escape(onsen_val)}</li>')
         if r.get("feature"):
-            guide_items.append(f'<li><span class="sm-guide-k">⛷️ 特徴：</span>{r["feature"]}</li>')
+            guide_items.append(f'<li><span class="sm-guide-k">⛷️ 特徴：</span>{escape(r["feature"])}</li>')
         guide_html = (
             f'<details class="sm-fc-details"><summary>🅿️ 駐車場・温泉・施設ガイド</summary>'
             f'<ul class="sm-guide-list">{"".join(guide_items)}</ul>'
@@ -784,19 +812,24 @@ def build_html(results, updated_str):
             f'</details>'
         )
 
-        # Googleマップルートボタン（map_destinationがあれば優先、なければ緯度経度）
+        # カード最下部の2ボタン（3Dコースマップ ＋ Googleマップルート案内）
         dest = quote(r["map_destination"]) if r.get("map_destination") else f'{r["lat"]},{r["lon"]}'
         map_url = f'https://www.google.com/maps/dir/?api=1&destination={dest}'
-        map_btn_html = f'<a class="sm-map-btn" href="{map_url}" target="_blank" rel="noopener noreferrer">📍 Googleマップでルートを見る</a>'
+        actions_html = (
+            '<div class="sm-card-actions">'
+            f'<button type="button" class="sm-3d-btn" data-lat="{r["lat"]}" data-lon="{r["lon"]}" data-name="{safe_name}" data-elev="{elev_num}">🏔️ 3Dコースマップ</button>'
+            f'<a class="sm-map-btn" href="{map_url}" target="_blank" rel="noopener noreferrer">📍 ルート案内</a>'
+            '</div>'
+        )
 
         cards_html.append(
             f'<div class="sm-snow-card" style="border-top-color:{color};" '
-            f'data-order="{idx}" data-area="{r["area"]}" data-name="{r["name"].lower()}" '
+            f'data-order="{idx}" data-area="{safe_area}" data-name="{safe_name.lower()}" '
             f'data-full="{is_full}" data-powder="{is_powder_attr}" '
             f'data-snow24="{snow_24h_num:.1f}" data-depth="{depth_num:.1f}" data-elev="{elev_num}">'
             f'<div>'
-            f'<div class="sm-card-meta"><span class="sm-card-area" style="background:{area_bg};color:{area_fg};">{r["area"]}</span><div class="sm-card-badges">{powder_badge_html}<span class="sm-badge" style="background:{color};">{r["status"]}</span></div></div>'
-            f'<h3 class="sm-resort-name"><a href="{r["url"]}" target="_blank" rel="noopener noreferrer">{r["name"]}</a></h3>'
+            f'<div class="sm-card-meta"><span class="sm-card-area" style="background:{area_bg};color:{area_fg};">{safe_area}</span><div class="sm-card-badges">{powder_badge_html}<span class="sm-badge" style="background:{color};">{escape(r["status"])}</span></div></div>'
+            f'<h3 class="sm-resort-name"><a href="{r["url"]}" target="_blank" rel="noopener noreferrer">{safe_name}</a></h3>'
             f'{tags_html}'
             f'<div class="sm-metrics">'
             f'<div class="sm-metric"><span class="sm-metric-label">積雪量</span><span class="sm-metric-val">{snow_display}</span></div>'
@@ -804,9 +837,45 @@ def build_html(results, updated_str):
             f'<div class="{snow24_cls}"><span class="sm-metric-label">24h降雪予報</span><span class="sm-metric-val">{snow24_val}</span></div>'
             f'<div class="sm-metric"><span class="sm-metric-label">山頂付近気温</span><span class="sm-metric-val">{r["temp"]}{temp_sub_html}</span></div>'
             f'</div>{ratio_html}</div>'
-            f'<div><p class="sm-summary">{r["summary"]}</p>{fc_html}{guide_html}{map_btn_html}</div>'
+            f'<div><p class="sm-summary">{escape(r["summary"])}</p>{fc_html}{guide_html}{actions_html}</div>'
             f'</div>'
         )
+
+    modal_html = (
+        '<div class="sm-3d-modal" id="sm-3d-modal" role="dialog" aria-modal="true" aria-labelledby="sm-3d-title">'
+        '<div class="sm-3d-dialog">'
+        '<div class="sm-3d-head">'
+        '<div class="sm-3d-title-wrap"><h4 class="sm-3d-title" id="sm-3d-title">3Dコースマップ</h4><div class="sm-3d-sub" id="sm-3d-sub">ドラッグで移動・右ドラッグ/2本指で3D回転</div></div>'
+        '<button type="button" class="sm-3d-close" id="sm-3d-close" aria-label="閉じる">×</button>'
+        '</div>'
+        '<div class="sm-3d-bars">'
+        '<div class="sm-3d-bar-row">'
+        '<div class="sm-3d-seg" id="sm-3d-style-seg">'
+        '<button type="button" class="sm-3d-seg-btn is-active" data-style="photo">航空写真</button>'
+        '<button type="button" class="sm-3d-seg-btn" data-style="topo">地形図</button>'
+        '<button type="button" class="sm-3d-seg-btn" data-style="flat">平面図</button>'
+        '</div>'
+        '<div class="sm-3d-diff-group" id="sm-3d-diff-group">'
+        '<button type="button" class="sm-3d-diff-btn is-active" data-diff="all">すべて <span data-cnt="all"></span></button>'
+        '<button type="button" class="sm-3d-diff-btn" data-diff="beginner"><i class="sm-dot sm-dot-beg"></i>初級 <span data-cnt="beginner"></span></button>'
+        '<button type="button" class="sm-3d-diff-btn" data-diff="intermediate"><i class="sm-dot sm-dot-int"></i>中級 <span data-cnt="intermediate"></span></button>'
+        '<button type="button" class="sm-3d-diff-btn" data-diff="advanced"><i class="sm-dot sm-dot-adv" style="border:1px solid #94a3b8;"></i>上級 <span data-cnt="advanced"></span></button>'
+        '</div>'
+        '</div>'
+        '</div>'
+        '<div class="sm-3d-canvas-wrap"><div id="sm-3d-map"></div><div class="sm-3d-status" id="sm-3d-status">読み込み中...</div></div>'
+        '<div class="sm-3d-foot">'
+        '<div class="sm-3d-info" id="sm-3d-info">コースの線をタップすると、名前・難易度・長さがここに表示されます。</div>'
+        '<div class="sm-3d-legend">'
+        '<span class="sm-3d-leg-item"><i class="sm-3d-line" style="background:#22c55e;"></i>初級</span>'
+        '<span class="sm-3d-leg-item"><i class="sm-3d-line" style="background:#ef4444;"></i>中級</span>'
+        '<span class="sm-3d-leg-item"><i class="sm-3d-line" style="background:#111827;border:1px solid #cbd5e1;"></i>上級・最上級</span>'
+        '<span class="sm-3d-leg-item"><i class="sm-3d-line sm-3d-line-lift"></i>リフト・ゴンドラ</span>'
+        '</div>'
+        '</div>'
+        '</div>'
+        '</div>'
+    )
 
     js = (
         "<script>"
@@ -834,6 +903,117 @@ def build_html(results, updated_str):
         "f();});"
         "ss.addEventListener('change',function(){sortCards();f();});"
         "fc.addEventListener('change',f);pc.addEventListener('change',f);"
+        # --- 3Dコースマップモーダル（MapLibre GL JS 遅延ロード＋Overpass API） ---
+        "var modal=document.getElementById('sm-3d-modal'),closeBtn=document.getElementById('sm-3d-close'),"
+        "titleEl=document.getElementById('sm-3d-title'),subEl=document.getElementById('sm-3d-sub'),"
+        "statusEl=document.getElementById('sm-3d-status'),infoEl=document.getElementById('sm-3d-info'),"
+        "styleBtns=modal.querySelectorAll('.sm-3d-seg-btn'),diffBtns=modal.querySelectorAll('.sm-3d-diff-btn');"
+        "var mlLoaded=false,mlLoading=false,mlQueue=[],map=null,marker=null,cache={},curMode='photo',curDiff='all',curKey='',curFc={type:'FeatureCollection',features:[]};"
+        "function loadMapLibre(cb){"
+        "if(mlLoaded&&window.maplibregl){cb();return;}"
+        "mlQueue.push(cb);if(mlLoading)return;mlLoading=true;"
+        "var l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css';document.head.appendChild(l);"
+        "var s=document.createElement('script');s.src='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';"
+        "s.onload=function(){mlLoaded=true;mlLoading=false;mlQueue.forEach(function(fn){fn();});mlQueue=[];};"
+        "s.onerror=function(){mlLoading=false;statusEl.textContent='地図ライブラリの読込に失敗しました';};"
+        "document.head.appendChild(s);}"
+        "function distM(a,b){var R=6371000,dLat=(b[1]-a[1])*Math.PI/180,dLon=(b[0]-a[0])*Math.PI/180,"
+        "la1=a[1]*Math.PI/180,la2=b[1]*Math.PI/180,x=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(la1)*Math.cos(la2)*Math.sin(dLon/2)*Math.sin(dLon/2);"
+        "return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}"
+        "function lineLenM(coords){var t=0;for(var i=1;i<coords.length;i++)t+=distM(coords[i-1],coords[i]);return Math.round(t);}"
+        "function mapDiff(d){if(!d)return 'intermediate';d=d.toLowerCase();"
+        "if(d==='novice'||d==='easy')return 'beginner';"
+        "if(d==='advanced'||d==='expert'||d==='freeride'||d==='extreme')return 'advanced';return 'intermediate';}"
+        "function diffLabel(k){return k==='beginner'?'初級':(k==='advanced'?'上級・最上級':'中級');}"
+        "function applyDiffFilter(){"
+        "if(!map||!map.getLayer('pistes-line'))return;"
+        "var flt=curDiff==='all'?['==',['get','kind'],'piste']:['all',['==',['get','kind'],'piste'],['==',['get','diff'],curDiff]];"
+        "map.setFilter('pistes-line',flt);map.setFilter('pistes-casing',flt);}"
+        "function updateCounts(fc){"
+        "var c={all:0,beginner:0,intermediate:0,advanced:0};"
+        "fc.features.forEach(function(ft){if(ft.properties.kind==='piste'){c.all++;c[ft.properties.diff]=(c[ft.properties.diff]||0)+1;}});"
+        "['all','beginner','intermediate','advanced'].forEach(function(k){"
+        "var sp=modal.querySelector('[data-cnt=\"'+k+'\"]');if(sp)sp.textContent=c[k]>0?c[k]:'';});}"
+        "function applyStyleMode(mode){"
+        "curMode=mode;styleBtns.forEach(function(b){b.classList.toggle('is-active',b.dataset.style===mode);});"
+        "if(!map)return;"
+        "map.setLayoutProperty('sat-layer','visibility',mode==='photo'?'visible':'none');"
+        "map.setLayoutProperty('topo-layer','visibility',mode==='topo'?'visible':'none');"
+        "map.setLayoutProperty('osm-layer','visibility',mode==='flat'?'visible':'none');"
+        "if(mode==='flat'){map.setTerrain(null);map.easeTo({pitch:0,bearing:0,duration:450});}"
+        "else{map.setTerrain({source:'dem',exaggeration:1.35});map.easeTo({pitch:60,duration:450});}}"
+        "function initMap(lat,lon){"
+        "map=new maplibregl.Map({container:'sm-3d-map',center:[lon,lat],zoom:13.6,pitch:60,bearing:0,maxPitch:80,"
+        "style:{version:8,sources:{"
+        "sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,attribution:'Esri'},"
+        "topo:{type:'raster',tiles:['https://a.tile.opentopomap.org/{z}/{x}/{y}.png'],tileSize:256,attribution:'OpenTopoMap'},"
+        "osm:{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,attribution:'OpenStreetMap'},"
+        "opensnow:{type:'raster',tiles:['https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png'],tileSize:256,attribution:'OpenSnowMap'},"
+        "dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:14},"
+        "courses:{type:'geojson',data:{type:'FeatureCollection',features:[]}}"
+        "},layers:["
+        "{id:'sat-layer',type:'raster',source:'sat',layout:{visibility:'visible'}},"
+        "{id:'topo-layer',type:'raster',source:'topo',layout:{visibility:'none'}},"
+        "{id:'osm-layer',type:'raster',source:'osm',layout:{visibility:'none'}},"
+        "{id:'opensnow-layer',type:'raster',source:'opensnow',paint:{'raster-opacity':0.72}},"
+        "{id:'lifts-casing',type:'line',source:'courses',filter:['==',['get','kind'],'lift'],paint:{'line-color':'#0f172a','line-width':4.5,'line-opacity':0.8}},"
+        "{id:'lifts-line',type:'line',source:'courses',filter:['==',['get','kind'],'lift'],paint:{'line-color':'#f8fafc','line-width':2.2,'line-dasharray':[2,2]}},"
+        "{id:'pistes-casing',type:'line',source:'courses',filter:['==',['get','kind'],'piste'],paint:{'line-color':'#ffffff','line-width':5.5,'line-opacity':0.9}},"
+        "{id:'pistes-line',type:'line',source:'courses',filter:['==',['get','kind'],'piste'],paint:{'line-color':['match',['get','diff'],'beginner','#22c55e','advanced','#111827','#ef4444'],'line-width':3.4}}"
+        "],terrain:{source:'dem',exaggeration:1.35}}});"
+        "map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'top-right');"
+        "map.on('click','pistes-line',function(e){"
+        "var p=e.features&&e.features[0]?e.features[0].properties:null;if(!p)return;"
+        "infoEl.innerHTML='<strong>'+p.name+'</strong>（'+diffLabel(p.diff)+'） / 約 '+p.len+'m';});"
+        "map.on('click','lifts-line',function(e){"
+        "var p=e.features&&e.features[0]?e.features[0].properties:null;if(!p)return;"
+        "infoEl.innerHTML='🚡 <strong>'+p.name+'</strong> / 約 '+p.len+'m';});"
+        "['pistes-line','lifts-line'].forEach(function(id){"
+        "map.on('mouseenter',id,function(){map.getCanvas().style.cursor='pointer';});"
+        "map.on('mouseleave',id,function(){map.getCanvas().style.cursor='';});});}"
+        "function setCourseData(fc){"
+        "curFc=fc;updateCounts(fc);"
+        "if(map&&map.getSource('courses')){map.getSource('courses').setData(fc);}"
+        "if(map&&map.getLayer('opensnow-layer')){map.setPaintProperty('opensnow-layer','raster-opacity',fc.features.length>0?0.35:0.85);}"
+        "applyDiffFilter();}"
+        "function fetchCourses(lat,lon,key){"
+        "if(cache[key]){setCourseData(cache[key]);statusEl.textContent=cache[key].features.length>0?'コース線表示中（タップで詳細）':'コース図タイル表示中';return;}"
+        "statusEl.textContent='OpenStreetMapからコース線を取得中...';"
+        "var q='[out:json][timeout:15];(way[\"piste:type\"=\"downhill\"](around:3500,'+lat+','+lon+');way[\"aerialway\"~\"chair_lift|gondola|cable_car|drag_lift|t-bar|platter|mixed_lift\"](around:3500,'+lat+','+lon+'););out body;>;out skel qt;';"
+        "fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q)})"
+        ".then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})"
+        ".then(function(d){"
+        "var nodes={};(d.elements||[]).forEach(function(el){if(el.type==='node')nodes[el.id]=[el.lon,el.lat];});"
+        "var feats=[];(d.elements||[]).forEach(function(el){"
+        "if(el.type!=='way'||!el.nodes)return;"
+        "var coords=el.nodes.map(function(id){return nodes[id];}).filter(Boolean);if(coords.length<2)return;"
+        "var tags=el.tags||{},isLift=!!tags.aerialway;"
+        "var nm=tags['name:ja']||tags.name||tags['piste:name']||(isLift?'リフト':'コース');"
+        "feats.push({type:'Feature',geometry:{type:'LineString',coordinates:coords},properties:{kind:isLift?'lift':'piste',diff:isLift?'':mapDiff(tags['piste:difficulty']),name:nm,len:lineLenM(coords)}});});"
+        "var fc={type:'FeatureCollection',features:feats};cache[key]=fc;"
+        "if(curKey===key){setCourseData(fc);statusEl.textContent=feats.length>0?'コース線表示中（タップで詳細）':'コース図タイル表示中';}})"
+        ".catch(function(){if(curKey===key){statusEl.textContent='コース図タイル表示中';}});}"
+        "function open3D(lat,lon,name,elev){"
+        "curKey=lat+','+lon;curDiff='all';"
+        "diffBtns.forEach(function(b){b.classList.toggle('is-active',b.dataset.diff==='all');});"
+        "titleEl.textContent='🏔️ '+name;"
+        "subEl.textContent=(elev&&elev>0?'標高目安 '+elev+'m / ':'')+'ドラッグで移動・右ドラッグまたは2本指で3D回転';"
+        "infoEl.textContent='コースの線をタップすると、名前・難易度・長さがここに表示されます。';"
+        "modal.classList.add('is-open');document.body.style.overflow='hidden';"
+        "loadMapLibre(function(){"
+        "if(!map){initMap(lat,lon);map.once('load',function(){applyStyleMode(curMode);fetchCourses(lat,lon,curKey);});}"
+        "else{setCourseData({type:'FeatureCollection',features:[]});map.resize();map.jumpTo({center:[lon,lat],zoom:13.6,pitch:curMode==='flat'?0:60,bearing:0});fetchCourses(lat,lon,curKey);}"
+        "if(marker)marker.remove();marker=new maplibregl.Marker({color:'#0284c7'}).setLngLat([lon,lat]).addTo(map);});}"
+        "function close3D(){modal.classList.remove('is-open');document.body.style.overflow='';}"
+        "w.addEventListener('click',function(e){"
+        "var btn=e.target.closest('.sm-3d-btn');if(!btn)return;"
+        "open3D(parseFloat(btn.dataset.lat),parseFloat(btn.dataset.lon),btn.dataset.name,parseInt(btn.dataset.elev||'0',10));});"
+        "closeBtn.addEventListener('click',close3D);"
+        "modal.addEventListener('click',function(e){if(e.target===modal)close3D();});"
+        "document.addEventListener('keydown',function(e){if(e.key==='Escape'&&modal.classList.contains('is-open'))close3D();});"
+        "styleBtns.forEach(function(b){b.addEventListener('click',function(){applyStyleMode(b.dataset.style);});});"
+        "diffBtns.forEach(function(b){b.addEventListener('click',function(){"
+        "curDiff=b.dataset.diff;diffBtns.forEach(function(x){x.classList.toggle('is-active',x===b);});applyDiffFilter();});});"
         "});"
         "</script>"
     )
@@ -861,7 +1041,7 @@ def build_html(results, updated_str):
         '</div></div>'
         f'<div class="sm-snow-grid">{"".join(cards_html)}</div>'
         '</div>'
-        f"{js}\n"
+        f"{modal_html}{js}\n"
         "<!-- /wp:html -->"
     )
 
@@ -915,7 +1095,6 @@ def main():
             "page_text": final_text,
         })
 
-    # Gemini API 並列解析（待機時間なし・有料枠向け）
     batches = [
         enriched_items[i : i + GEMINI_BATCH_SIZE]
         for i in range(0, len(enriched_items), GEMINI_BATCH_SIZE)
@@ -936,7 +1115,6 @@ def main():
             except Exception as e:
                 log(f"Batch {idx} unexpected error: {e}")
 
-    # 元のresorts.jsonの並び順を維持して結合
     default_info = {
         "status": "公式サイト参照",
         "snow_depth": "-",
@@ -948,7 +1126,6 @@ def main():
         for item in enriched_items
     ]
 
-    # リフト情報が取れなかったスキー場をログに集計（resorts.json調整用）
     missing_lifts = [r["name"] for r in results if (r.get("lifts") or "").strip() in ("", "-", "－", "不明")]
     log(f"--- Missing lifts summary ({len(missing_lifts)}/{len(results)}) ---")
     if missing_lifts:
