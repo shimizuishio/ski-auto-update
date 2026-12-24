@@ -6,7 +6,7 @@ import requests
 
 RESORTS_FILE = "resorts.json"
 OUT_DIR = "courses"
-BATCH_SIZE = 15
+BATCH_SIZE = 5
 OVERPASS_URLS = [
     "https://overpass-api.de/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
