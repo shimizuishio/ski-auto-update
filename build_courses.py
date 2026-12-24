@@ -6,9 +6,14 @@ import requests
 
 RESORTS_FILE = "resorts.json"
 OUT_DIR = "courses"
-BATCH_SIZE = 5
+BATCH_SIZE = 10
+HEADERS = {
+    "User-Agent": "SkiCourseMapBuilder/1.0 (https://github.com/shimizuishio/ski-auto-update)",
+    "Accept": "application/json",
+}
 OVERPASS_URLS = [
     "https://overpass-api.de/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",
 ]
 
@@ -54,7 +59,7 @@ def fetch_batch(batch):
     for url in OVERPASS_URLS:
         for attempt in range(2):
             try:
-                res = requests.post(url, data={"data": query}, timeout=55)
+                res = requests.post(url, data={"data": query}, headers=HEADERS, timeout=55)
                 if res.status_code in (429, 504):
                     print(f"  Rate limit/timeout ({res.status_code}) on {url}, waiting...", flush=True)
                     time.sleep(5)
@@ -91,7 +96,6 @@ def main():
             print("  -> Batch failed, skipping.", flush=True)
             continue
 
-        # 取得したコース・リフトを各スキー場（半径3.8km以内）に振り分け
         parsed_feats = []
         for el in elements:
             if el.get("type") != "way" or not el.get("geometry"):
@@ -130,7 +134,7 @@ def main():
                 json.dump(fc, f, ensure_ascii=False, separators=(",", ":"))
             print(f"  -> {r['name']}: {len(r_feats)} features", flush=True)
 
-        time.sleep(2)
+        time.sleep(3)
 
 
 if __name__ == "__main__":
