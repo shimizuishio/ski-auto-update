@@ -613,7 +613,7 @@ def get_area_style(area):
 
 
 def build_html(results, updated_str):
-    """案A（アルパイン・ブルー）＋MapLibre GL JS 3Dコースマップモーダル＋スクール・検定情報"""
+    """案A（アルパイン・ブルー）＋MapLibre GL JS 3Dコースマップモーダル＋スクール・検定＋託児所情報"""
     areas = []
     area_counts = {}
     for r in results:
@@ -659,6 +659,7 @@ def build_html(results, updated_str):
         ".sm-tag-night{background:#eef2ff;color:#4338ca;}"
         ".sm-tag-onsen{background:#fff1f2;color:#be123c;}"
         ".sm-tag-school{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;}"
+        ".sm-tag-nursery{background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;}"
         ".sm-tag-warn{background:#fef3c7;color:#b45309;}"
         ".sm-tag-ice{background:#e0f2fe;color:#0369a1;}"
         ".sm-tag-road{background:#f1f5f9;color:#475569;}"
@@ -770,6 +771,10 @@ def build_html(results, updated_str):
         has_school = isinstance(school_info, dict) and bool(school_info.get("name"))
         is_school_attr = "1" if has_school else "0"
 
+        family_info = r.get("family")
+        has_nursery = isinstance(family_info, dict) and bool(family_info.get("nursery"))
+        is_nursery_attr = "1" if has_nursery else "0"
+
         temp_num = r.get("temp_num")
         wind_num = r.get("wind_speed_num")
         rain_24h_num = r.get("rain_24h_num", 0.0)
@@ -787,6 +792,8 @@ def build_html(results, updated_str):
             tags.append('<span class="sm-tag sm-tag-onsen">♨️ 温泉あり</span>')
         if has_school:
             tags.append('<span class="sm-tag sm-tag-school">🏅 検定・スクール</span>')
+        if has_nursery:
+            tags.append('<span class="sm-tag sm-tag-nursery">👶 託児所あり</span>')
         tags_html = f'<div class="sm-tags">{"".join(tags)}</div>'
 
         sub_parts = []
@@ -816,6 +823,8 @@ def build_html(results, updated_str):
             guide_items.append(f'<li><span class="sm-guide-k">♨️ 温泉：</span>{escape(onsen_val)}</li>')
         if r.get("feature"):
             guide_items.append(f'<li><span class="sm-guide-k">⛷️ 特徴：</span>{escape(r["feature"])}</li>')
+        if isinstance(family_info, dict) and family_info.get("info"):
+            guide_items.append(f'<li><span class="sm-guide-k">👶 託児所・キッズ：</span>{escape(family_info["info"])}</li>')
         if has_school:
             sc_name = escape(school_info.get("name", ""))
             sc_tests = school_info.get("tests") or []
@@ -841,7 +850,7 @@ def build_html(results, updated_str):
         guide_html = (
             f'<details class="sm-fc-details"><summary>🅿️ 駐車場・温泉・施設ガイド</summary>'
             f'<ul class="sm-guide-list">{"".join(guide_items)}</ul>'
-            f'<p class="sm-guide-note">※駐車料金・ナイター営業・検定日程・施設情報は変動する場合があるため、来場前に公式サイトをご確認ください。</p>'
+            f'<p class="sm-guide-note">※駐車料金・ナイター営業・検定日程・託児所等の施設情報は変動する場合があるため、来場前に公式サイトをご確認ください。</p>'
             f'</details>'
         )
 
@@ -857,7 +866,7 @@ def build_html(results, updated_str):
         cards_html.append(
             f'<div class="sm-snow-card" style="border-top-color:{color};" '
             f'data-order="{idx}" data-area="{safe_area}" data-name="{safe_name.lower()}" '
-            f'data-full="{is_full}" data-powder="{is_powder_attr}" data-school="{is_school_attr}" '
+            f'data-full="{is_full}" data-powder="{is_powder_attr}" data-school="{is_school_attr}" data-nursery="{is_nursery_attr}" '
             f'data-snow24="{snow_24h_num:.1f}" data-depth="{depth_num:.1f}" data-elev="{elev_num}">'
             f'<div>'
             f'<div class="sm-card-meta"><span class="sm-card-area" style="background:{area_bg};color:{area_fg};">{safe_area}</span><div class="sm-card-badges">{powder_badge_html}<span class="sm-badge" style="background:{color};">{escape(r["status"])}</span></div></div>'
@@ -917,7 +926,7 @@ def build_html(results, updated_str):
         "cards=Array.prototype.slice.call(w.querySelectorAll('.sm-snow-card')),"
         "si=w.querySelector('.sm-search-input'),ss=w.querySelector('.sm-sort-select'),"
         "fc=w.querySelector('.sm-full-only'),pc=w.querySelector('.sm-powder-only'),"
-        "sc=w.querySelector('.sm-school-only'),"
+        "sc=w.querySelector('.sm-school-only'),nc=w.querySelector('.sm-nursery-only'),"
         "ce=w.querySelector('.sm-result-count'),ca='ALL';"
         "function sortCards(){var mode=ss.value;"
         "cards.sort(function(a,b){"
@@ -926,8 +935,8 @@ def build_html(results, updated_str):
         "if(mode==='elev')return parseFloat(b.dataset.elev)-parseFloat(a.dataset.elev);"
         "return parseInt(a.dataset.order,10)-parseInt(b.dataset.order,10);});"
         "cards.forEach(function(c){grid.appendChild(c);});}"
-        "function f(){var q=(si.value||'').trim().toLowerCase(),fo=fc.checked,po=pc.checked,so=sc&&sc.checked,v=0;"
-        "cards.forEach(function(c){var s=(ca==='ALL'||c.dataset.area===ca)&&(!q||c.dataset.name.indexOf(q)!==-1)&&(!fo||c.dataset.full==='1')&&(!po||c.dataset.powder==='1')&&(!so||c.dataset.school==='1');"
+        "function f(){var q=(si.value||'').trim().toLowerCase(),fo=fc.checked,po=pc.checked,so=sc&&sc.checked,no=nc&&nc.checked,v=0;"
+        "cards.forEach(function(c){var s=(ca==='ALL'||c.dataset.area===ca)&&(!q||c.dataset.name.indexOf(q)!==-1)&&(!fo||c.dataset.full==='1')&&(!po||c.dataset.powder==='1')&&(!so||c.dataset.school==='1')&&(!no||c.dataset.nursery==='1');"
         "c.style.display=s?'':'none';if(s)v++;});ce.textContent=v+'件表示中';}"
         "btns.forEach(function(b){b.addEventListener('click',function(){"
         "btns.forEach(function(x){x.classList.remove('is-active');});b.classList.add('is-active');ca=b.dataset.area;si.value='';f();});});"
@@ -935,7 +944,7 @@ def build_html(results, updated_str):
         "if(ca!=='ALL'){ca='ALL';btns.forEach(function(x){x.classList.toggle('is-active',x.dataset.area==='ALL');});}"
         "f();});"
         "ss.addEventListener('change',function(){sortCards();f();});"
-        "fc.addEventListener('change',f);pc.addEventListener('change',f);if(sc)sc.addEventListener('change',f);"
+        "fc.addEventListener('change',f);pc.addEventListener('change',f);if(sc)sc.addEventListener('change',f);if(nc)nc.addEventListener('change',f);"
         # 3Dコースマップモーダル（MapLibre GL JS 遅延ロード＋CDN爆速読込＋正面アングル自動調整）
         "var modal=document.getElementById('sm-3d-modal'),closeBtn=document.getElementById('sm-3d-close'),"
         "titleEl=document.getElementById('sm-3d-title'),subEl=document.getElementById('sm-3d-sub'),"
@@ -1071,6 +1080,7 @@ def build_html(results, updated_str):
         '<label class="sm-check-label"><input type="checkbox" class="sm-full-only"> 全面滑走可のみ</label>'
         '<label class="sm-check-label"><input type="checkbox" class="sm-powder-only"> ❄️ パウダー予報のみ</label>'
         '<label class="sm-check-label"><input type="checkbox" class="sm-school-only"> 🏅 検定・スクールあり</label>'
+        '<label class="sm-check-label"><input type="checkbox" class="sm-nursery-only"> 👶 託児所あり</label>'
         '</div>'
         f'<span class="sm-result-count">{len(results)}件表示中</span>'
         '</div></div>'
