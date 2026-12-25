@@ -567,20 +567,20 @@
   },
   {
     "area": "北海道",
-    "name": "美唄国設スキー場",
-    "lat": 43.3216,
-    "lon": 141.9507,
-    "elevation": 321,
-    "total_lifts": 1,
-    "parking": "約250台（無料）",
-    "nighter": "あり（火・木曜・〜21:00頃）",
-    "onsen": "近隣にあり（ピパの湯ゆ〜りん館・入浴パックあり）",
-    "feature": "札幌から約1時間の隠れた豪雪穴場ゲレンデ。ペアリフト1基で多彩なコースを効率よく回せ、極上パウダーが楽しめる。",
-    "url": "https://bibaiski.jp/",
+    "name": "ニセコモイワスキーリゾート",
+    "lat": 42.8458,
+    "lon": 140.6317,
+    "elevation": 845,
+    "total_lifts": 3,
+    "parking": "約300台（無料）",
+    "nighter": "なし",
+    "onsen": "あり（近隣に昆布温泉・ニセコアンヌプリ温泉）",
+    "feature": "ニセコエリアの穴場パウダースポット。落ち着いた雰囲気で極上のツリーランやパウダーを満喫できる。",
+    "url": "https://niseko-moiwa.jp/",
     "course_ratio": {
-      "beginner": 17,
-      "intermediate": 50,
-      "advanced": 33
+      "beginner": 30,
+      "intermediate": 40,
+      "advanced": 30
     }
   },
   {
@@ -1246,6 +1246,24 @@
       "beginner": 30,
       "intermediate": 40,
       "advanced": 30
+    }
+  },
+  {
+    "area": "東北",
+    "name": "黒伏高原スノーパーク ジャングル・ジャングル",
+    "lat": 38.4597,
+    "lon": 140.5064,
+    "elevation": 1005,
+    "total_lifts": 3,
+    "parking": "約1,500台（無料）",
+    "nighter": "あり（金土祝前日・〜21:00頃）",
+    "onsen": "近隣にあり（東根温泉方面）",
+    "feature": "山形・仙台方面からのアクセス良好。豊富な降雪量とワイドな緩〜中斜面、ナイター営業が人気。",
+    "url": "https://jxj.co.jp/",
+    "course_ratio": {
+      "beginner": 40,
+      "intermediate": 40,
+      "advanced": 20
     }
   },
   {
@@ -1933,6 +1951,60 @@
     "onsen": "あり（ランドマーク妙高高原「アルペンブリック温泉」）",
     "feature": "幅広で緩やかなワイドバーンと国内最大級のパークが魅力。滑走後は黒泥の温泉とクラフトビールも楽しめる。",
     "url": "https://ikenotaira.info/",
+    "course_ratio": {
+      "beginner": 40,
+      "intermediate": 40,
+      "advanced": 20
+    }
+  },
+  {
+    "area": "新潟・群馬",
+    "name": "湯沢高原スキー場",
+    "lat": 36.9358,
+    "lon": 138.8031,
+    "elevation": 1170,
+    "total_lifts": 6,
+    "parking": "あり（約500台・無料/一部有料）",
+    "nighter": "なし",
+    "onsen": "近隣にあり（越後湯沢温泉街・駒子の湯等）",
+    "feature": "越後湯沢駅から徒歩圏内。世界最大級166人乗りロープウェイで上がる山頂パノラマとロングコースが魅力。",
+    "url": "https://www.yuzawakogen.com/",
+    "course_ratio": {
+      "beginner": 35,
+      "intermediate": 40,
+      "advanced": 25
+    }
+  },
+  {
+    "area": "新潟・群馬",
+    "name": "NASPAスキーガーデン",
+    "lat": 36.9258,
+    "lon": 138.8075,
+    "elevation": 820,
+    "total_lifts": 5,
+    "parking": "約2,000台（全日無料）",
+    "nighter": "あり（特定日）",
+    "onsen": "あり（NASPAニューオータニ内大浴場）",
+    "feature": "越後湯沢の貴重なスキー専用ゲレンデ。ホテル直結でファミリーや初心者でも安心して楽しめる。",
+    "url": "https://www.naspa.co.jp/ski/",
+    "course_ratio": {
+      "beginner": 30,
+      "intermediate": 40,
+      "advanced": 30
+    }
+  },
+  {
+    "area": "新潟・群馬",
+    "name": "湯沢パークスキー場",
+    "lat": 36.9069,
+    "lon": 138.8358,
+    "elevation": 770,
+    "total_lifts": 4,
+    "parking": "約1,000台（無料）",
+    "nighter": "あり（特定日）",
+    "onsen": "あり（湯沢パークホテル内温泉）",
+    "feature": "湯沢パークホテル直結のファミリー向けゲレンデ。見通しの良いワイドなバーンで練習に最適。",
+    "url": "https://www.park-resort.com/ski/",
     "course_ratio": {
       "beginner": 40,
       "intermediate": 40,
@@ -3007,20 +3079,20 @@
   },
   {
     "area": "長野",
-    "name": "戸狩温泉スキー場",
-    "lat": 36.9388,
-    "lon": 138.3934,
-    "elevation": 1050,
-    "total_lifts": 7,
-    "parking": "無料駐車場あり",
-    "nighter": "あり（〜20:00頃・要確認）",
-    "onsen": "あり（ゲレンデ徒歩1分「暁の湯」など）",
-    "feature": "100%天然雪のパウダースノーと多彩な地形コースが魅力。ゲレンデ目の前に日帰り温泉がありアフタースキーも充実。",
-    "url": "https://togari.jp/winter/",
+    "name": "やぶはら高原スキー場",
+    "lat": 35.9592,
+    "lon": 137.7686,
+    "elevation": 1703,
+    "total_lifts": 5,
+    "parking": "約1,500台（無料）",
+    "nighter": "なし",
+    "onsen": "近隣にあり（木祖村・木曽エリア温泉）",
+    "feature": "木曽エリアを代表する老舗ゲレンデ。良質な雪質と基礎スキーヤーにも人気の締まった中急斜面が揃う。",
+    "url": "https://www.yabuhara-kogen.jp/",
     "course_ratio": {
-      "beginner": 40,
+      "beginner": 30,
       "intermediate": 40,
-      "advanced": 20
+      "advanced": 30
     }
   },
   {
@@ -3510,6 +3582,42 @@
       "beginner": 35,
       "intermediate": 45,
       "advanced": 20
+    }
+  },
+  {
+    "area": "岐阜・関西",
+    "name": "スノーウェーブパーク白鳥高原",
+    "lat": 35.9789,
+    "lon": 136.8158,
+    "elevation": 1276,
+    "total_lifts": 3,
+    "parking": "約1,000台（1,000円）",
+    "nighter": "なし",
+    "onsen": "近隣にあり（満天の湯・白鳥エリア）",
+    "feature": "奥美濃エリアの隠れた名ゲレンデ。全面滑走可能なフリースタイルバーンや多彩な地形が魅力。",
+    "url": "https://www.siratori-k.jp/",
+    "course_ratio": {
+      "beginner": 30,
+      "intermediate": 40,
+      "advanced": 30
+    }
+  },
+  {
+    "area": "岐阜・関西",
+    "name": "六甲山スノーパーク",
+    "lat": 34.7658,
+    "lon": 135.2492,
+    "elevation": 850,
+    "total_lifts": 2,
+    "parking": "約600台（有料）",
+    "nighter": "あり（土日祝等・〜20:00頃）",
+    "onsen": "近隣にあり（有馬温泉方面）",
+    "feature": "神戸市街からすぐの関西定番ゲレンデ。人工造雪機で12月上旬から安定営業し、雪ゾリ・雪遊びエリアも充実。",
+    "url": "https://www.rokkosan.com/ski/",
+    "course_ratio": {
+      "beginner": 70,
+      "intermediate": 30,
+      "advanced": 0
     }
   },
   {
