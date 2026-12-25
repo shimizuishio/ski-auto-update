@@ -18,13 +18,14 @@
       "advanced": 30
     },
     "school": {
-      "name": "ニセコグラン・ヒラフスキースクール（SAJ公認）",
+      "name": "ニセコ東急 グラン・ヒラフ オフィシャルスノースポーツスクール（SAJ公認）",
       "tests": [
         "バッジテスト(1〜5級)",
         "テクニカル",
         "クラウン"
       ],
-      "url": "https://www.grand-hirafu.jp/winter/school/"
+      "tel": "0136-22-0109",
+      "url": "https://www.grand-hirafu.jp/snow/schools/hirafu-snow/"
     }
   },
   {
@@ -52,7 +53,8 @@
         "テクニカル",
         "クラウン"
       ],
-      "url": "https://rusutsu.com/ski-and-snowboard-school/"
+      "tel": "0136-46-3280",
+      "url": "https://rusutsu.com/ski-lessons/"
     }
   },
   {
@@ -192,12 +194,13 @@
       "advanced": 25
     },
     "school": {
-      "name": "サッポロテイネスキースクール（SAJ公認）",
+      "name": "テイネオリンピアスキー学校（SAJ公認）",
       "tests": [
         "バッジテスト(1〜5級)",
         "テクニカル",
         "クラウン"
       ],
+      "tel": "011-685-7000",
       "url": "https://sapporo-teine.com/snow/school"
     }
   },
@@ -225,6 +228,7 @@
         "テクニカル",
         "クラウン"
       ],
+      "tel": "011-598-4519",
       "url": "https://www.sapporo-kokusai.jp/school/"
     }
   },
@@ -556,7 +560,7 @@
       "advanced": 30
     },
     "school": {
-      "name": "安比ハッピーモール スキー＆スノーボードスクール（SAJ公認）",
+      "name": "安比スキー＆スノーボードスクール（SAJ公認）",
       "tests": [
         "バッジテスト(1〜5級)",
         "テクニカル",
@@ -590,7 +594,7 @@
         "テクニカル",
         "クラウン"
       ],
-      "url": "https://www.zao-ski.jp/"
+      "url": "https://zao-skischool.com/"
     }
   },
   {
@@ -795,13 +799,14 @@
       "advanced": 30
     },
     "school": {
-      "name": "たざわ湖スキー学校（SAJ公認）",
+      "name": "田沢湖スキー学校（SAJ公認）",
       "tests": [
         "バッジテスト(1〜5級)",
         "テクニカル",
         "クラウン"
       ],
-      "url": "https://www.tazawako-ski.com/school/"
+      "tel": "0187-46-2011",
+      "url": "https://www.tazawako-ski.com/sch/"
     }
   },
   {
@@ -1210,7 +1215,8 @@
         "テクニカル",
         "クラウン"
       ],
-      "url": "https://www.naebass.jp/"
+      "tel": "025-780-9957",
+      "url": "https://naebass.jp/"
     }
   },
   {
@@ -1239,6 +1245,7 @@
         "テクニカル",
         "クラウン"
       ],
+      "tel": "080-2215-2540",
       "url": "https://www.kagura-ss.jp/"
     }
   },
@@ -1298,13 +1305,14 @@
       "advanced": 10
     },
     "school": {
-      "name": "赤倉温泉スキースクール（SAJ公認）",
+      "name": "赤倉スキー学校（SAJ公認）",
       "tests": [
         "バッジテスト(1〜5級)",
         "テクニカル",
         "クラウン"
       ],
-      "url": "https://akakura-ski.com/school/"
+      "tel": "0255-87-3120",
+      "url": "https://akakura-ski-school.com/"
     }
   },
   {
@@ -1405,6 +1413,7 @@
         "テクニカル",
         "クラウン"
       ],
+      "tel": "0278-58-7865",
       "url": "https://www.oze-iwakura.co.jp/ski/school/"
     }
   },
@@ -1682,13 +1691,14 @@
       "advanced": 20
     },
     "school": {
-      "name": "石打丸山スキースクール（SAJ公認）",
+      "name": "石打丸山スキー・スノーボード学校（SAJ公認）",
       "tests": [
         "バッジテスト(1〜5級)",
         "テクニカル",
         "クラウン"
       ],
-      "url": "https://ishiuchi-ss.com/"
+      "tel": "025-783-2736",
+      "url": "https://www.ishiuchi-maruyama-ss.com/"
     }
   },
   {
@@ -1766,13 +1776,14 @@
       "advanced": 20
     },
     "school": {
-      "name": "岩原スキー学校（SAJ公認）",
+      "name": "岩原スキー＆スノーボードスクール（SAJ公認）",
       "tests": [
         "バッジテスト(1〜5級)",
         "テクニカル",
         "クラウン"
       ],
-      "url": "https://www.iwappara-ski.com/"
+      "tel": "025-787-1111",
+      "url": "https://iwa-ppara.com/lesson/"
     }
   },
   {
@@ -2001,7 +2012,8 @@
         "テクニカル",
         "クラウン"
       ],
-      "url": "https://www.happo-ski-school.com/"
+      "tel": "0261-72-2126",
+      "url": "https://www.happo-ski.com/"
     }
   },
   {
@@ -2030,7 +2042,8 @@
         "テクニカル",
         "クラウン"
       ],
-      "url": "https://www.hakubagoryu-ss.com/"
+      "tel": "0261-85-7377",
+      "url": "https://www.s-goryu.com/"
     }
   },
   {
@@ -2077,7 +2090,8 @@
         "テクニカル",
         "クラウン"
       ],
-      "url": "https://nozawaski.com/winter/school/"
+      "tel": "0269-85-2623",
+      "url": "https://nozawaski.com/school/"
     }
   },
   {
@@ -2121,13 +2135,14 @@
       "advanced": 25
     },
     "school": {
-      "name": "志賀高原スキースクール（SAJ公認）",
+      "name": "志賀高原スキー学校（SAJ公認）",
       "tests": [
         "バッジテスト(1〜5級)",
         "テクニカル",
         "クラウン"
       ],
-      "url": "https://www.shigakogen-ski.com/"
+      "tel": "0269-34-2617",
+      "url": "http://www.shigakogen.net/main/"
     }
   },
   {
@@ -2489,13 +2504,14 @@
       "advanced": 30
     },
     "school": {
-      "name": "戸隠フランススキー学校 / 戸隠スキー学校（SAJ公認）",
+      "name": "戸隠スキー学校（SAJ公認）",
       "tests": [
         "バッジテスト(1〜5級)",
         "テクニカル",
         "クラウン"
       ],
-      "url": "https://www.togakusi.com/ski/school/"
+      "tel": "026-254-3141",
+      "url": "https://www.togakushi-ss.com/"
     }
   },
   {
@@ -2878,13 +2894,13 @@
       "advanced": 30
     },
     "school": {
-      "name": "高鷲スノーパーク スキースクール（SAJ公認）",
+      "name": "高鷲スノーパークスキースクール（SAJ公認）",
       "tests": [
         "バッジテスト(1〜5級)",
         "テクニカル",
         "クラウン"
       ],
-      "url": "https://www.takasu.gr.jp/school/"
+      "url": "https://saj-takasusp-ss.com/"
     }
   },
   {
@@ -3251,13 +3267,13 @@
       "advanced": 30
     },
     "school": {
-      "name": "ハチ北スキースクール（SAJ公認）",
+      "name": "ハチ北高原 スクール案内",
       "tests": [
         "バッジテスト(1〜5級)",
         "テクニカル",
         "クラウン"
       ],
-      "url": "https://www.hachikita-ski.com/"
+      "url": "https://www.hachi-hachikita.co.jp/hachikita/school.html"
     }
   },
   {
