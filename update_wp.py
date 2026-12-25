@@ -613,7 +613,7 @@ def get_area_style(area):
 
 
 def build_html(results, updated_str):
-    """案A（アルパイン・ブルー）＋MapLibre GL JS 3Dコースマップモーダル（CDN爆速化・正面アングル自動調整）"""
+    """案A（アルパイン・ブルー）＋MapLibre GL JS 3Dコースマップモーダル＋スクール・検定情報"""
     areas = []
     area_counts = {}
     for r in results:
@@ -658,6 +658,7 @@ def build_html(results, updated_str):
         ".sm-tag{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:4px;white-space:nowrap;}"
         ".sm-tag-night{background:#eef2ff;color:#4338ca;}"
         ".sm-tag-onsen{background:#fff1f2;color:#be123c;}"
+        ".sm-tag-school{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;}"
         ".sm-tag-warn{background:#fef3c7;color:#b45309;}"
         ".sm-tag-ice{background:#e0f2fe;color:#0369a1;}"
         ".sm-tag-road{background:#f1f5f9;color:#475569;}"
@@ -696,6 +697,10 @@ def build_html(results, updated_str):
         ".sm-guide-list li:last-child{border-bottom:none;}"
         ".sm-guide-k{font-weight:700;color:#0f172a;margin-right:4px;}"
         ".sm-guide-note{margin:6px 0 0;font-size:10.5px;color:#64748b;line-height:1.4;}"
+        ".sm-school-tests{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0;}"
+        ".sm-school-test-pill{font-size:10px;font-weight:700;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;padding:1px 6px;border-radius:999px;}"
+        ".sm-school-link{display:inline-block;margin-top:3px;color:#0284c7;font-weight:700;text-decoration:none;}"
+        ".sm-school-link:hover{text-decoration:underline;}"
         ".sm-card-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}"
         ".sm-3d-btn,.sm-map-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;padding:8px 8px;border-radius:8px;font-size:11.5px;font-weight:700;text-decoration:none;cursor:pointer;transition:all .15s;white-space:nowrap;}"
         ".sm-3d-btn{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%);border:1px solid #1e3a8a;color:#fff;}"
@@ -761,6 +766,10 @@ def build_html(results, updated_str):
         snow24_cls = "sm-metric sm-metric-powder" if is_powder else "sm-metric"
         snow24_val = f'❄️ {r["snow_24h"]}' if is_powder else r["snow_24h"]
 
+        school_info = r.get("school")
+        has_school = isinstance(school_info, dict) and bool(school_info.get("name"))
+        is_school_attr = "1" if has_school else "0"
+
         temp_num = r.get("temp_num")
         wind_num = r.get("wind_speed_num")
         rain_24h_num = r.get("rain_24h_num", 0.0)
@@ -776,6 +785,8 @@ def build_html(results, updated_str):
         onsen_val = r.get("onsen") or ""
         if onsen_val.startswith("あり"):
             tags.append('<span class="sm-tag sm-tag-onsen">♨️ 温泉あり</span>')
+        if has_school:
+            tags.append('<span class="sm-tag sm-tag-school">🏅 検定・スクール</span>')
         tags_html = f'<div class="sm-tags">{"".join(tags)}</div>'
 
         sub_parts = []
@@ -805,10 +816,32 @@ def build_html(results, updated_str):
             guide_items.append(f'<li><span class="sm-guide-k">♨️ 温泉：</span>{escape(onsen_val)}</li>')
         if r.get("feature"):
             guide_items.append(f'<li><span class="sm-guide-k">⛷️ 特徴：</span>{escape(r["feature"])}</li>')
+        if has_school:
+            sc_name = escape(school_info.get("name", ""))
+            sc_tests = school_info.get("tests") or []
+            sc_pills = "".join(
+                f'<span class="sm-school-test-pill">{escape(t)}</span>'
+                for t in sc_tests
+            )
+            sc_tests_html = f'<div class="sm-school-tests">{sc_pills}</div>' if sc_pills else ""
+            sc_tel = school_info.get("tel")
+            sc_tel_html = (
+                f'<div>📞 <a class="sm-school-link" href="tel:{escape(sc_tel)}">{escape(sc_tel)}</a></div>'
+                if sc_tel else ""
+            )
+            sc_url = school_info.get("url")
+            sc_url_html = (
+                f'<div><a class="sm-school-link" href="{escape(sc_url)}" target="_blank" rel="noopener noreferrer">公式サイト・検定日程を見る ↗</a></div>'
+                if sc_url else ""
+            )
+            guide_items.append(
+                f'<li><span class="sm-guide-k">🏅 スキー学校・検定：</span>{sc_name}'
+                f'{sc_tests_html}{sc_tel_html}{sc_url_html}</li>'
+            )
         guide_html = (
             f'<details class="sm-fc-details"><summary>🅿️ 駐車場・温泉・施設ガイド</summary>'
             f'<ul class="sm-guide-list">{"".join(guide_items)}</ul>'
-            f'<p class="sm-guide-note">※駐車料金・ナイター営業・施設情報は変動する場合があるため、来場前に公式サイトをご確認ください。</p>'
+            f'<p class="sm-guide-note">※駐車料金・ナイター営業・検定日程・施設情報は変動する場合があるため、来場前に公式サイトをご確認ください。</p>'
             f'</details>'
         )
 
@@ -824,7 +857,7 @@ def build_html(results, updated_str):
         cards_html.append(
             f'<div class="sm-snow-card" style="border-top-color:{color};" '
             f'data-order="{idx}" data-area="{safe_area}" data-name="{safe_name.lower()}" '
-            f'data-full="{is_full}" data-powder="{is_powder_attr}" '
+            f'data-full="{is_full}" data-powder="{is_powder_attr}" data-school="{is_school_attr}" '
             f'data-snow24="{snow_24h_num:.1f}" data-depth="{depth_num:.1f}" data-elev="{elev_num}">'
             f'<div>'
             f'<div class="sm-card-meta"><span class="sm-card-area" style="background:{area_bg};color:{area_fg};">{safe_area}</span><div class="sm-card-badges">{powder_badge_html}<span class="sm-badge" style="background:{color};">{escape(r["status"])}</span></div></div>'
@@ -884,6 +917,7 @@ def build_html(results, updated_str):
         "cards=Array.prototype.slice.call(w.querySelectorAll('.sm-snow-card')),"
         "si=w.querySelector('.sm-search-input'),ss=w.querySelector('.sm-sort-select'),"
         "fc=w.querySelector('.sm-full-only'),pc=w.querySelector('.sm-powder-only'),"
+        "sc=w.querySelector('.sm-school-only'),"
         "ce=w.querySelector('.sm-result-count'),ca='ALL';"
         "function sortCards(){var mode=ss.value;"
         "cards.sort(function(a,b){"
@@ -892,8 +926,8 @@ def build_html(results, updated_str):
         "if(mode==='elev')return parseFloat(b.dataset.elev)-parseFloat(a.dataset.elev);"
         "return parseInt(a.dataset.order,10)-parseInt(b.dataset.order,10);});"
         "cards.forEach(function(c){grid.appendChild(c);});}"
-        "function f(){var q=(si.value||'').trim().toLowerCase(),fo=fc.checked,po=pc.checked,v=0;"
-        "cards.forEach(function(c){var s=(ca==='ALL'||c.dataset.area===ca)&&(!q||c.dataset.name.indexOf(q)!==-1)&&(!fo||c.dataset.full==='1')&&(!po||c.dataset.powder==='1');"
+        "function f(){var q=(si.value||'').trim().toLowerCase(),fo=fc.checked,po=pc.checked,so=sc&&sc.checked,v=0;"
+        "cards.forEach(function(c){var s=(ca==='ALL'||c.dataset.area===ca)&&(!q||c.dataset.name.indexOf(q)!==-1)&&(!fo||c.dataset.full==='1')&&(!po||c.dataset.powder==='1')&&(!so||c.dataset.school==='1');"
         "c.style.display=s?'':'none';if(s)v++;});ce.textContent=v+'件表示中';}"
         "btns.forEach(function(b){b.addEventListener('click',function(){"
         "btns.forEach(function(x){x.classList.remove('is-active');});b.classList.add('is-active');ca=b.dataset.area;si.value='';f();});});"
@@ -901,7 +935,7 @@ def build_html(results, updated_str):
         "if(ca!=='ALL'){ca='ALL';btns.forEach(function(x){x.classList.toggle('is-active',x.dataset.area==='ALL');});}"
         "f();});"
         "ss.addEventListener('change',function(){sortCards();f();});"
-        "fc.addEventListener('change',f);pc.addEventListener('change',f);"
+        "fc.addEventListener('change',f);pc.addEventListener('change',f);if(sc)sc.addEventListener('change',f);"
         # 3Dコースマップモーダル（MapLibre GL JS 遅延ロード＋CDN爆速読込＋正面アングル自動調整）
         "var modal=document.getElementById('sm-3d-modal'),closeBtn=document.getElementById('sm-3d-close'),"
         "titleEl=document.getElementById('sm-3d-title'),subEl=document.getElementById('sm-3d-sub'),"
@@ -1036,6 +1070,7 @@ def build_html(results, updated_str):
         '<div class="sm-check-group">'
         '<label class="sm-check-label"><input type="checkbox" class="sm-full-only"> 全面滑走可のみ</label>'
         '<label class="sm-check-label"><input type="checkbox" class="sm-powder-only"> ❄️ パウダー予報のみ</label>'
+        '<label class="sm-check-label"><input type="checkbox" class="sm-school-only"> 🏅 検定・スクールあり</label>'
         '</div>'
         f'<span class="sm-result-count">{len(results)}件表示中</span>'
         '</div></div>'
