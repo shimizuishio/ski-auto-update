@@ -3006,6 +3006,24 @@
     }
   },
   {
+    "area": "長野",
+    "name": "戸狩温泉スキー場",
+    "lat": 36.9388,
+    "lon": 138.3934,
+    "elevation": 1050,
+    "total_lifts": 7,
+    "parking": "無料駐車場あり",
+    "nighter": "あり（〜20:00頃・要確認）",
+    "onsen": "あり（ゲレンデ徒歩1分「暁の湯」など）",
+    "feature": "100%天然雪のパウダースノーと多彩な地形コースが魅力。ゲレンデ目の前に日帰り温泉がありアフタースキーも充実。",
+    "url": "https://togari.jp/winter/",
+    "course_ratio": {
+      "beginner": 40,
+      "intermediate": 40,
+      "advanced": 20
+    }
+  },
+  {
     "area": "岐阜・関西",
     "name": "高鷲スノーパーク",
     "lat": 35.9839,
