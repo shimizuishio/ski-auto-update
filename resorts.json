@@ -1182,6 +1182,42 @@
   },
   {
     "area": "新潟・群馬",
+    "name": "赤倉温泉スキー場",
+    "lat": 36.8906,
+    "lon": 138.1753,
+    "elevation": 1170,
+    "total_lifts": 14,
+    "parking": "約1,200台（無料）",
+    "nighter": "あり（〜21:00頃・毎日営業）",
+    "onsen": "あり（赤倉温泉街直結・源泉かけ流し）",
+    "feature": "100%天然雪の豪雪ゲレンデ。妙高エリア唯一の毎日ナイター営業と情緒ある温泉街が魅力。",
+    "url": "https://akakura-ski.com/",
+    "course_ratio": {
+      "beginner": 50,
+      "intermediate": 40,
+      "advanced": 10
+    }
+  },
+  {
+    "area": "新潟・群馬",
+    "name": "赤倉観光リゾートスキー場",
+    "lat": 36.8819,
+    "lon": 138.1711,
+    "elevation": 1500,
+    "total_lifts": 6,
+    "parking": "約1,200台（無料）",
+    "nighter": "なし",
+    "onsen": "あり（赤倉観光ホテル・近隣に赤倉温泉街）",
+    "feature": "標高1,500mの極上パウダーと最長4.5kmのロングコース。歴史ある高原リゾートホテル併設。",
+    "url": "https://www.akr-ski.com/",
+    "course_ratio": {
+      "beginner": 30,
+      "intermediate": 40,
+      "advanced": 30
+    }
+  },
+  {
+    "area": "新潟・群馬",
     "name": "川場スキー場",
     "lat": 36.7589,
     "lon": 139.1153,
