@@ -1104,6 +1104,25 @@
     }
   },
   {
+    "area": "東北",
+    "name": "青森スプリング・スキーリゾート",
+    "lat": 40.7069,
+    "lon": 140.2739,
+    "elevation": 921,
+    "total_lifts": 5,
+    "parking": "約1,500台（無料）",
+    "nighter": "あり（特定日・〜21:00頃）",
+    "onsen": "あり（ロックウッドホテル内「鰺ヶ沢高原温泉」）",
+    "feature": "岩木山北斜面の極上パウダーと国際大会レベルのハーフパイプ＆パークを誇る本格リゾート。",
+    "url": "https://www.aomorispring.com/winter/",
+    "use_js": true,
+    "course_ratio": {
+      "beginner": 30,
+      "intermediate": 40,
+      "advanced": 30
+    }
+  },
+  {
     "area": "新潟・群馬",
     "name": "苗場スキー場",
     "lat": 36.7917,
@@ -1539,6 +1558,155 @@
     "onsen": "近隣にあり（片品エリア各温泉）",
     "feature": "関東唯一のスキー専用ゲレンデ。ミッフィー公式スキー場でファミリー安心。",
     "url": "https://katashinakogen.co.jp/",
+    "course_ratio": {
+      "beginner": 40,
+      "intermediate": 40,
+      "advanced": 20
+    }
+  },
+  {
+    "area": "新潟・群馬",
+    "name": "石打丸山スキー場",
+    "lat": 36.9936,
+    "lon": 138.8031,
+    "elevation": 920,
+    "total_lifts": 13,
+    "parking": "約2,700台（平日無料・土日祝1,000円〜）",
+    "nighter": "あり（〜20:00頃・世界最大級のナイター）",
+    "onsen": "近隣にあり（石打ユングパルナス等）",
+    "feature": "最新鋭のコンビリフト「サンライズエクスプレス」と展望テラス、充実したパークが人気。",
+    "url": "https://ishiuchi.or.jp/winter/",
+    "use_js": true,
+    "course_ratio": {
+      "beginner": 40,
+      "intermediate": 40,
+      "advanced": 20
+    }
+  },
+  {
+    "area": "新潟・群馬",
+    "name": "舞子スノーリゾート",
+    "lat": 37.0019,
+    "lon": 138.8386,
+    "elevation": 920,
+    "total_lifts": 10,
+    "parking": "約2,000台（平日無料・土日祝1,000円）",
+    "nighter": "あり（特定日・〜20:00頃）",
+    "onsen": "あり（日帰りスキーセンター内「スパ舞子温泉」）",
+    "feature": "塩沢石打ICからわずか1分。最長6,000mのロングコースと3エリア26コースを展開。",
+    "url": "https://www.maiko-resort.com/winter/",
+    "use_js": true,
+    "course_ratio": {
+      "beginner": 40,
+      "intermediate": 40,
+      "advanced": 20
+    }
+  },
+  {
+    "area": "新潟・群馬",
+    "name": "上越国際スキー場",
+    "lat": 37.0439,
+    "lon": 138.8042,
+    "elevation": 1017,
+    "total_lifts": 22,
+    "parking": "約1,950台（平日無料・土日祝1,000円）",
+    "nighter": "あり（〜21:00頃）",
+    "onsen": "あり（ホテルグリーンプラザ上越内「樺野沢温泉」）",
+    "feature": "東京ドーム約214個分の広大な4エリア。キッズパラダイスから最大斜度38度の名物バーンまで揃う。",
+    "url": "https://www.jkokusai.co.jp/ski",
+    "use_js": true,
+    "course_ratio": {
+      "beginner": 30,
+      "intermediate": 50,
+      "advanced": 20
+    }
+  },
+  {
+    "area": "新潟・群馬",
+    "name": "神立スノーリゾート",
+    "lat": 36.9125,
+    "lon": 138.8017,
+    "elevation": 1000,
+    "total_lifts": 5,
+    "parking": "約2,000台（全日無料）",
+    "nighter": "あり（金土祝前日・〜翌2:00頃）",
+    "onsen": "あり（施設内「神の湯」・サウナ完備）",
+    "feature": "湯沢ICから約3分・駐車場無料。充実したパークと深夜まで滑れるロングナイターが若者に大人気。",
+    "url": "https://www.kandatsu.com/",
+    "use_js": true,
+    "course_ratio": {
+      "beginner": 35,
+      "intermediate": 40,
+      "advanced": 25
+    }
+  },
+  {
+    "area": "新潟・群馬",
+    "name": "岩原スキー場",
+    "lat": 36.9372,
+    "lon": 138.8369,
+    "elevation": 985,
+    "total_lifts": 9,
+    "parking": "約1,500台（全日無料）",
+    "nighter": "あり（〜20:00頃）",
+    "onsen": "近隣にあり（湯沢温泉街）",
+    "feature": "幅600mの超ワイドな1枚バーンが名物。見通しが良く初心者やファミリーのデビューに最適。",
+    "url": "https://www.iwa-ppara.com/",
+    "course_ratio": {
+      "beginner": 40,
+      "intermediate": 40,
+      "advanced": 20
+    }
+  },
+  {
+    "area": "新潟・群馬",
+    "name": "湯沢中里スノーリゾート",
+    "lat": 36.9136,
+    "lon": 138.8478,
+    "elevation": 702,
+    "total_lifts": 6,
+    "parking": "約1,500台（全日無料）",
+    "nighter": "なし",
+    "onsen": "あり（スキーセンター内大浴場「スパベルク」）",
+    "feature": "JR越後中里駅直結。ファミリー向けの無料休憩所（ブルートレイン）から非圧雪ツリーランまで充実。",
+    "url": "https://www.yuzawa-nakazato.com/winter/",
+    "course_ratio": {
+      "beginner": 40,
+      "intermediate": 30,
+      "advanced": 30
+    }
+  },
+  {
+    "area": "新潟・群馬",
+    "name": "ロッテアライリゾート",
+    "lat": 36.9889,
+    "lon": 138.1819,
+    "elevation": 1280,
+    "total_lifts": 5,
+    "parking": "約1,500台（無料）",
+    "nighter": "なし",
+    "onsen": "あり（リゾート内「星空温泉」）",
+    "feature": "日本有数の豪雪と広大なフリーライディングゾーンを誇る、世界基準のラグジュアリーマウンテンリゾート。",
+    "url": "https://www.lottehotel.com/arai-resort/ja/ski.html",
+    "use_js": true,
+    "course_ratio": {
+      "beginner": 25,
+      "intermediate": 25,
+      "advanced": 50
+    }
+  },
+  {
+    "area": "新潟・群馬",
+    "name": "池の平温泉アルペンブリックスキー場",
+    "lat": 36.8661,
+    "lon": 138.1786,
+    "elevation": 1500,
+    "total_lifts": 6,
+    "parking": "約1,000台（無料）",
+    "nighter": "なし",
+    "onsen": "あり（ランドマーク妙高高原「アルペンブリック温泉」）",
+    "feature": "幅広で緩やかなワイドバーンと国内最大級のパークが魅力。滑走後は黒泥の温泉とクラフトビールも楽しめる。",
+    "url": "https://ikenotaira.info/",
     "course_ratio": {
       "beginner": 40,
       "intermediate": 40,
@@ -2505,6 +2673,24 @@
     "onsen": "近隣にあり（せせらぎの四季・二本木の湯）",
     "feature": "御嶽山を正面に望むスキー専用ゲレンデ。ファミリーから中上級者まで快適。",
     "url": "https://kisofukushima-ski.com/",
+    "course_ratio": {
+      "beginner": 40,
+      "intermediate": 40,
+      "advanced": 20
+    }
+  },
+  {
+    "area": "長野",
+    "name": "Mt.乗鞍スノーリゾート",
+    "lat": 36.1153,
+    "lon": 137.6189,
+    "elevation": 2000,
+    "total_lifts": 5,
+    "parking": "約1,500台（無料）",
+    "nighter": "なし",
+    "onsen": "あり（乳白色の硫黄泉・乗鞍高原温泉直結）",
+    "feature": "標高2,000mの極上パウダースノーと名湯・乗鞍高原温泉を満喫できる穴場ゲレンデ。",
+    "url": "https://www.brnorikura.jp/",
     "course_ratio": {
       "beginner": 40,
       "intermediate": 40,
