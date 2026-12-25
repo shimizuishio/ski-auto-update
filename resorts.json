@@ -16,6 +16,15 @@
       "beginner": 30,
       "intermediate": 40,
       "advanced": 30
+    },
+    "school": {
+      "name": "ニセコグラン・ヒラフスキースクール（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://www.grand-hirafu.jp/winter/school/"
     }
   },
   {
@@ -35,6 +44,15 @@
       "beginner": 30,
       "intermediate": 40,
       "advanced": 30
+    },
+    "school": {
+      "name": "ルスツリゾート スキー＆スノーボードスクール（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://rusutsu.com/ski-and-snowboard-school/"
     }
   },
   {
@@ -172,6 +190,15 @@
       "beginner": 35,
       "intermediate": 40,
       "advanced": 25
+    },
+    "school": {
+      "name": "サッポロテイネスキースクール（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://sapporo-teine.com/snow/school"
     }
   },
   {
@@ -190,6 +217,15 @@
       "beginner": 30,
       "intermediate": 40,
       "advanced": 30
+    },
+    "school": {
+      "name": "札幌国際スキー場 スキースクール（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://www.sapporo-kokusai.jp/school/"
     }
   },
   {
@@ -518,6 +554,15 @@
       "beginner": 30,
       "intermediate": 40,
       "advanced": 30
+    },
+    "school": {
+      "name": "安比ハッピーモール スキー＆スノーボードスクール（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://www.appi.co.jp/snow-mountain-resort/school/"
     }
   },
   {
@@ -537,6 +582,15 @@
       "beginner": 40,
       "intermediate": 40,
       "advanced": 20
+    },
+    "school": {
+      "name": "蔵王スキー学校（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://www.zao-ski.jp/"
     }
   },
   {
@@ -739,6 +793,15 @@
       "beginner": 30,
       "intermediate": 40,
       "advanced": 30
+    },
+    "school": {
+      "name": "たざわ湖スキー学校（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://www.tazawako-ski.com/school/"
     }
   },
   {
@@ -1139,6 +1202,15 @@
       "beginner": 30,
       "intermediate": 40,
       "advanced": 30
+    },
+    "school": {
+      "name": "苗場スキースクール（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://www.naebass.jp/"
     }
   },
   {
@@ -1159,6 +1231,15 @@
       "beginner": 35,
       "intermediate": 40,
       "advanced": 25
+    },
+    "school": {
+      "name": "かぐらスキースクール（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://www.kagura-ss.jp/"
     }
   },
   {
@@ -1215,6 +1296,15 @@
       "beginner": 50,
       "intermediate": 40,
       "advanced": 10
+    },
+    "school": {
+      "name": "赤倉温泉スキースクール（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://akakura-ski.com/school/"
     }
   },
   {
@@ -1307,6 +1397,15 @@
       "beginner": 30,
       "intermediate": 40,
       "advanced": 30
+    },
+    "school": {
+      "name": "尾瀬岩鞍スキースクール（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://www.oze-iwakura.co.jp/ski/school/"
     }
   },
   {
@@ -1581,6 +1680,15 @@
       "beginner": 40,
       "intermediate": 40,
       "advanced": 20
+    },
+    "school": {
+      "name": "石打丸山スキースクール（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://ishiuchi-ss.com/"
     }
   },
   {
@@ -1656,6 +1764,15 @@
       "beginner": 40,
       "intermediate": 40,
       "advanced": 20
+    },
+    "school": {
+      "name": "岩原スキー学校（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://www.iwappara-ski.com/"
     }
   },
   {
@@ -1876,6 +1993,15 @@
       "beginner": 30,
       "intermediate": 50,
       "advanced": 20
+    },
+    "school": {
+      "name": "白馬八方尾根スキースクール（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://www.happo-ski-school.com/"
     }
   },
   {
@@ -1896,6 +2022,15 @@
       "beginner": 35,
       "intermediate": 40,
       "advanced": 25
+    },
+    "school": {
+      "name": "白馬五竜スキースクール（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://www.hakubagoryu-ss.com/"
     }
   },
   {
@@ -1934,6 +2069,15 @@
       "beginner": 40,
       "intermediate": 30,
       "advanced": 30
+    },
+    "school": {
+      "name": "野沢温泉スキースクール（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://nozawaski.com/winter/school/"
     }
   },
   {
@@ -1975,6 +2119,15 @@
       "beginner": 30,
       "intermediate": 45,
       "advanced": 25
+    },
+    "school": {
+      "name": "志賀高原スキースクール（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://www.shigakogen-ski.com/"
     }
   },
   {
@@ -2334,6 +2487,15 @@
       "beginner": 30,
       "intermediate": 40,
       "advanced": 30
+    },
+    "school": {
+      "name": "戸隠フランススキー学校 / 戸隠スキー学校（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://www.togakusi.com/ski/school/"
     }
   },
   {
@@ -2714,6 +2876,15 @@
       "beginner": 30,
       "intermediate": 40,
       "advanced": 30
+    },
+    "school": {
+      "name": "高鷲スノーパーク スキースクール（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://www.takasu.gr.jp/school/"
     }
   },
   {
@@ -3078,6 +3249,15 @@
       "beginner": 30,
       "intermediate": 40,
       "advanced": 30
+    },
+    "school": {
+      "name": "ハチ北スキースクール（SAJ公認）",
+      "tests": [
+        "バッジテスト(1〜5級)",
+        "テクニカル",
+        "クラウン"
+      ],
+      "url": "https://www.hachikita-ski.com/"
     }
   },
   {
