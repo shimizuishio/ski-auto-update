@@ -26,6 +26,10 @@
       ],
       "tel": "0136-22-0109",
       "url": "https://www.grand-hirafu.jp/snow/schools/hirafu-snow/"
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・キッズ向けレッスン充実"
     }
   },
   {
@@ -55,6 +59,10 @@
       ],
       "tel": "0136-46-3280",
       "url": "https://rusutsu.com/ski-lessons/"
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・クレヨンしんちゃんひろば併設"
     }
   },
   {
@@ -74,6 +82,10 @@
       "beginner": 40,
       "intermediate": 40,
       "advanced": 20
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・わくわくファミリースノーランド併設"
     }
   },
   {
@@ -93,6 +105,10 @@
       "beginner": 35,
       "intermediate": 30,
       "advanced": 35
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・スノーパーク＆キッズプログラム充実"
     }
   },
   {
@@ -113,6 +129,10 @@
       "beginner": 35,
       "intermediate": 45,
       "advanced": 20
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・ニポタウンなどファミリー向け施設充実"
     }
   },
   {
@@ -202,6 +222,10 @@
       ],
       "tel": "011-685-7000",
       "url": "https://sapporo-teine.com/snow/school"
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・恐竜キッズパーク併設"
     }
   },
   {
@@ -567,6 +591,10 @@
         "クラウン"
       ],
       "url": "https://www.appi.co.jp/snow-mountain-resort/school/"
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・ファミリーパーク併設"
     }
   },
   {
@@ -633,6 +661,10 @@
       "beginner": 30,
       "intermediate": 40,
       "advanced": 30
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・キッズエリア充実"
     }
   },
   {
@@ -1043,6 +1075,10 @@
       "beginner": 40,
       "intermediate": 45,
       "advanced": 15
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・キッズパーク併設"
     }
   },
   {
@@ -1115,6 +1151,10 @@
       "beginner": 45,
       "intermediate": 35,
       "advanced": 20
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・スノープレイランド併設"
     }
   },
   {
@@ -1217,6 +1257,10 @@
       ],
       "tel": "025-780-9957",
       "url": "https://naebass.jp/"
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・わくわくファミリースノーランド併設"
     }
   },
   {
@@ -1247,6 +1291,10 @@
       ],
       "tel": "080-2215-2540",
       "url": "https://www.kagura-ss.jp/"
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（みつまたエリア・要事前予約）"
     }
   },
   {
@@ -1266,6 +1314,10 @@
       "beginner": 35,
       "intermediate": 40,
       "advanced": 25
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・ゆきあそびパーク併設"
     }
   },
   {
@@ -1387,6 +1439,10 @@
       "beginner": 45,
       "intermediate": 35,
       "advanced": 20
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・たんばランド（キッズパーク）併設"
     }
   },
   {
@@ -1451,6 +1507,10 @@
       "beginner": 40,
       "intermediate": 35,
       "advanced": 25
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・ピカチュウキンダーガーテン併設"
     }
   },
   {
@@ -1598,6 +1658,10 @@
       "beginner": 45,
       "intermediate": 40,
       "advanced": 15
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・日本最大級のチュービング＆キッズパーク"
     }
   },
   {
@@ -1670,6 +1734,10 @@
       "beginner": 40,
       "intermediate": 40,
       "advanced": 20
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・ミッフィー公式スキー場＆キッズパーク"
     }
   },
   {
@@ -1718,6 +1786,10 @@
       "beginner": 40,
       "intermediate": 40,
       "advanced": 20
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・スマイルキッズパーク併設"
     }
   },
   {
@@ -1737,6 +1809,10 @@
       "beginner": 30,
       "intermediate": 50,
       "advanced": 20
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・キッズパラダイス併設"
     }
   },
   {
@@ -1802,6 +1878,10 @@
       "beginner": 40,
       "intermediate": 30,
       "advanced": 30
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・スマイルキッズパーク＆無料休憩所あり"
     }
   },
   {
@@ -1857,6 +1937,10 @@
       "beginner": 30,
       "intermediate": 40,
       "advanced": 30
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・キッズパーク併設"
     }
   },
   {
@@ -2014,6 +2098,10 @@
       ],
       "tel": "0261-72-2126",
       "url": "https://www.happo-ski.com/"
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・キッズパーク併設"
     }
   },
   {
@@ -2044,6 +2132,10 @@
       ],
       "tel": "0261-85-7377",
       "url": "https://www.s-goryu.com/"
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（エスカルプラザ内・要事前予約）・キッズゲレンデあり"
     }
   },
   {
@@ -2092,6 +2184,10 @@
       ],
       "tel": "0269-85-2623",
       "url": "https://nozawaski.com/school/"
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（日影エリア・要事前予約）・キッズパーク併設"
     }
   },
   {
@@ -2183,6 +2279,10 @@
       "beginner": 30,
       "intermediate": 50,
       "advanced": 20
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・フラットな正面バーンでファミリー安心"
     }
   },
   {
@@ -2242,6 +2342,10 @@
       "beginner": 50,
       "intermediate": 30,
       "advanced": 20
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・スノーマンパーク併設"
     }
   },
   {
@@ -2338,6 +2442,10 @@
       "beginner": 40,
       "intermediate": 40,
       "advanced": 20
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・ポケモンスノーアドベンチャー併設"
     }
   },
   {
@@ -2656,6 +2764,10 @@
       "beginner": 50,
       "intermediate": 35,
       "advanced": 15
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・キッズスノーランド充実"
     }
   },
   {
@@ -2901,6 +3013,10 @@
         "クラウン"
       ],
       "url": "https://saj-takasusp-ss.com/"
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・キッズパーク併設"
     }
   },
   {
@@ -2919,6 +3035,10 @@
       "beginner": 35,
       "intermediate": 40,
       "advanced": 25
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・Baboon（屋内キッズスペース＆パーク）併設"
     }
   },
   {
@@ -2973,6 +3093,10 @@
       "beginner": 35,
       "intermediate": 40,
       "advanced": 25
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・ひつじのショーンキッズパーク併設"
     }
   },
   {
@@ -3082,6 +3206,10 @@
       "beginner": 35,
       "intermediate": 40,
       "advanced": 25
+    },
+    "family": {
+      "nursery": true,
+      "info": "託児所あり（要事前予約）・ビキッズパーク併設"
     }
   },
   {
