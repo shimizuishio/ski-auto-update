@@ -584,6 +584,42 @@
     }
   },
   {
+    "area": "北海道",
+    "name": "サンタプレゼントパーク",
+    "lat": 43.7436,
+    "lon": 142.3158,
+    "elevation": 330,
+    "total_lifts": 3,
+    "parking": "約1,000台（無料）",
+    "nighter": "あり（〜21:00頃）",
+    "onsen": "近隣にあり（旭川市内・高砂温泉等）",
+    "feature": "旭川市街から約15分。宝石箱のような夜景を一望しながら滑れるナイターが人気。",
+    "url": "https://www.santapresentpark.com/",
+    "course_ratio": {
+      "beginner": 40,
+      "intermediate": 40,
+      "advanced": 20
+    }
+  },
+  {
+    "area": "北海道",
+    "name": "阿寒湖畔スキー場",
+    "lat": 43.4289,
+    "lon": 144.0889,
+    "elevation": 750,
+    "total_lifts": 2,
+    "parking": "約300台（無料）",
+    "nighter": "なし",
+    "onsen": "あり（阿寒湖温泉街まで約5分）",
+    "feature": "凍結した阿寒湖と雄阿寒岳を望む道東の定番ゲレンデ。滑走後は阿寒湖温泉を満喫できる。",
+    "url": "https://www.akan-ski.com/",
+    "course_ratio": {
+      "beginner": 35,
+      "intermediate": 45,
+      "advanced": 20
+    }
+  },
+  {
     "area": "東北",
     "name": "安比高原スキー場",
     "lat": 40.0025,
@@ -1263,6 +1299,60 @@
     "course_ratio": {
       "beginner": 40,
       "intermediate": 40,
+      "advanced": 20
+    }
+  },
+  {
+    "area": "東北",
+    "name": "みやぎ蔵王すみかわスノーパーク",
+    "lat": 38.1336,
+    "lon": 140.4958,
+    "elevation": 1400,
+    "total_lifts": 3,
+    "parking": "約800台（無料）",
+    "nighter": "なし",
+    "onsen": "近隣にあり（遠刈田温泉まで約15分）",
+    "feature": "標高1,400mの極上パウダーと雪上車で行く樹氷めぐり、キャットツアーで有名。",
+    "url": "https://www.zao-sumikawa.jp/",
+    "course_ratio": {
+      "beginner": 30,
+      "intermediate": 45,
+      "advanced": 25
+    }
+  },
+  {
+    "area": "東北",
+    "name": "会津高原高畑スキー場",
+    "lat": 37.1319,
+    "lon": 139.5036,
+    "elevation": 1368,
+    "total_lifts": 4,
+    "parking": "約1,000台（無料）",
+    "nighter": "なし",
+    "onsen": "近隣にあり（古町温泉赤岩荘等）",
+    "feature": "全国的にも貴重なスキー専用ゲレンデ。中急斜面のバリエーションが豊富で基礎スキーヤーに人気。",
+    "url": "https://www.takahata-ski.net/",
+    "course_ratio": {
+      "beginner": 25,
+      "intermediate": 45,
+      "advanced": 30
+    }
+  },
+  {
+    "area": "東北",
+    "name": "会津高原南郷スキー場",
+    "lat": 37.2119,
+    "lon": 139.5389,
+    "elevation": 1080,
+    "total_lifts": 3,
+    "parking": "約800台（無料）",
+    "nighter": "なし",
+    "onsen": "近隣にあり（さゆり荘・きらら289）",
+    "feature": "ハーフパイプや充実したスノーパーク設備を誇り、スノーボーダーから厚い支持を集める。",
+    "url": "https://www.nango-ski.com/",
+    "course_ratio": {
+      "beginner": 35,
+      "intermediate": 45,
       "advanced": 20
     }
   },
@@ -2005,6 +2095,115 @@
     "onsen": "あり（湯沢パークホテル内温泉）",
     "feature": "湯沢パークホテル直結のファミリー向けゲレンデ。見通しの良いワイドなバーンで練習に最適。",
     "url": "https://www.park-resort.com/ski/",
+    "course_ratio": {
+      "beginner": 40,
+      "intermediate": 40,
+      "advanced": 20
+    }
+  },
+  {
+    "area": "新潟・群馬",
+    "name": "六日町八海山スキー場",
+    "lat": 37.1158,
+    "lon": 138.9789,
+    "elevation": 1147,
+    "total_lifts": 4,
+    "parking": "約1,000台（平日無料・土日祝有料）",
+    "nighter": "なし",
+    "onsen": "近隣にあり（六日町温泉・五十沢温泉）",
+    "feature": "81人乗りロープウェイで一気に山頂へ。豪快な急斜面パウダーと5km超の初級迂回コースが名物。",
+    "url": "https://www.princehotels.co.jp/ski/hakkaisan/winter/coursemap/",
+    "use_js": true,
+    "course_ratio": {
+      "beginner": 30,
+      "intermediate": 40,
+      "advanced": 30
+    }
+  },
+  {
+    "area": "新潟・群馬",
+    "name": "シャルマン火打スキー場",
+    "lat": 36.9936,
+    "lon": 137.9889,
+    "elevation": 1009,
+    "total_lifts": 3,
+    "parking": "約600台（無料）",
+    "nighter": "なし",
+    "onsen": "近隣にあり（柵口温泉）",
+    "feature": "糸魚川の豪雪地帯。ゲレンデの約65%が非圧雪エリアというディープパウダーの聖地。",
+    "url": "https://charmant-hiuchi.jp/",
+    "course_ratio": {
+      "beginner": 30,
+      "intermediate": 35,
+      "advanced": 35
+    }
+  },
+  {
+    "area": "新潟・群馬",
+    "name": "関温泉スキー場",
+    "lat": 36.8989,
+    "lon": 138.1489,
+    "elevation": 1200,
+    "total_lifts": 2,
+    "parking": "約400台（無料）",
+    "nighter": "なし",
+    "onsen": "あり（秘湯・関温泉街直結）",
+    "feature": "妙高エリア屈指の豪雪を誇るディープパウダー派の聖地。滑走後は鉄分豊富な赤い名湯を楽しめる。",
+    "url": "https://www.sekionsen.com/",
+    "course_ratio": {
+      "beginner": 30,
+      "intermediate": 30,
+      "advanced": 40
+    }
+  },
+  {
+    "area": "新潟・群馬",
+    "name": "ムイカスノーリゾート",
+    "lat": 37.0689,
+    "lon": 138.8489,
+    "elevation": 747,
+    "total_lifts": 4,
+    "parking": "約1,000台（無料）",
+    "nighter": "なし",
+    "onsen": "あり（むいか温泉ホテル内）",
+    "feature": "六日町ICから約5分。最大幅200mのワイドな緩斜面からオフピステフィールドまで幅広く揃う。",
+    "url": "https://www.muikamachi.com/ski/",
+    "course_ratio": {
+      "beginner": 40,
+      "intermediate": 40,
+      "advanced": 20
+    }
+  },
+  {
+    "area": "新潟・群馬",
+    "name": "キューピットバレイ",
+    "lat": 37.0819,
+    "lon": 138.4589,
+    "elevation": 820,
+    "total_lifts": 3,
+    "parking": "約1,500台（無料）",
+    "nighter": "なし",
+    "onsen": "あり（施設内「久比岐野」）",
+    "feature": "上越の豪雪エリアに位置し、豊富な天然雪とツリーラン、源泉かけ流し温泉が魅力。",
+    "url": "https://www.yukidaruma-kogen.com/",
+    "course_ratio": {
+      "beginner": 35,
+      "intermediate": 40,
+      "advanced": 25
+    }
+  },
+  {
+    "area": "新潟・群馬",
+    "name": "ニノックススノーパーク",
+    "lat": 37.8836,
+    "lon": 139.3889,
+    "elevation": 700,
+    "total_lifts": 3,
+    "parking": "約1,200台（無料）",
+    "nighter": "あり（〜21:00頃）",
+    "onsen": "近隣にあり（月岡温泉方面）",
+    "feature": "新潟市街から約40分の好アクセス。ナイター営業やワイドな中斜面が地元スキーヤーに人気。",
+    "url": "https://www.ninox.co.jp/",
     "course_ratio": {
       "beginner": 40,
       "intermediate": 40,
@@ -3096,6 +3295,78 @@
     }
   },
   {
+    "area": "長野",
+    "name": "八千穂高原スキー場",
+    "lat": 36.1158,
+    "lon": 138.3789,
+    "elevation": 1830,
+    "total_lifts": 4,
+    "parking": "約1,000台（無料）",
+    "nighter": "なし",
+    "onsen": "近隣にあり（八峰の湯）",
+    "feature": "標高1,830mの極上雪質と高い晴天率。丁寧に整備されたバーンが基礎スキーヤーに大人気。",
+    "url": "https://yachiho-kogen.com/ski/",
+    "course_ratio": {
+      "beginner": 35,
+      "intermediate": 45,
+      "advanced": 20
+    }
+  },
+  {
+    "area": "長野",
+    "name": "ヘブンスそのはらSNOW WORLD",
+    "lat": 35.4689,
+    "lon": 137.6589,
+    "elevation": 1600,
+    "total_lifts": 4,
+    "parking": "約2,000台（無料）",
+    "nighter": "なし",
+    "onsen": "近隣にあり（昼神温泉郷まで約10分）",
+    "feature": "園原ICから約5分。ゴンドラで一気に上がるスキー専用ゲレンデで、ファミリーや初心者に安心。",
+    "url": "https://mt-heavens.com/winter/",
+    "course_ratio": {
+      "beginner": 45,
+      "intermediate": 40,
+      "advanced": 15
+    }
+  },
+  {
+    "area": "長野",
+    "name": "さかえ倶楽部スキー場",
+    "lat": 36.9689,
+    "lon": 138.5689,
+    "elevation": 945,
+    "total_lifts": 3,
+    "parking": "約800台（無料）",
+    "nighter": "なし",
+    "onsen": "近隣にあり（トマトの国・秋山郷方面）",
+    "feature": "日本有数の豪雪地帯・栄村の穴場ゲレンデ。100%天然雪の極上パウダーを混雑知らずで楽しめる。",
+    "url": "https://sakaeclub.jp/",
+    "course_ratio": {
+      "beginner": 35,
+      "intermediate": 40,
+      "advanced": 25
+    }
+  },
+  {
+    "area": "長野",
+    "name": "治部坂高原スキー場",
+    "lat": 35.3589,
+    "lon": 137.6789,
+    "elevation": 1400,
+    "total_lifts": 4,
+    "parking": "約1,000台（無料）",
+    "nighter": "なし",
+    "onsen": "近隣にあり（ひまわりの湯・昼神温泉）",
+    "feature": "国道153号沿いで名古屋方面からアクセス抜群。見通しの良い緩斜面が多くファミリーに定番。",
+    "url": "https://jibuzaka.co.jp/",
+    "course_ratio": {
+      "beginner": 45,
+      "intermediate": 40,
+      "advanced": 15
+    }
+  },
+  {
     "area": "岐阜・関西",
     "name": "高鷲スノーパーク",
     "lat": 35.9839,
@@ -3621,6 +3892,78 @@
     }
   },
   {
+    "area": "岐阜・関西",
+    "name": "峰山高原リゾート ホワイトピーク",
+    "lat": 35.1258,
+    "lon": 134.6789,
+    "elevation": 1050,
+    "total_lifts": 2,
+    "parking": "約1,000台（有料）",
+    "nighter": "あり（金土祝前日・〜21:00頃）",
+    "onsen": "近隣にあり（峰山高原ホテルリラクシア等）",
+    "feature": "国内で最も新しいスキー場。緩やかで安全なコース設計と充実したキッズパークでファミリーに大人気。",
+    "url": "https://mineyama-kogen-whitepeak.com/",
+    "course_ratio": {
+      "beginner": 60,
+      "intermediate": 40,
+      "advanced": 0
+    }
+  },
+  {
+    "area": "岐阜・関西",
+    "name": "奥神鍋スキー場",
+    "lat": 35.5189,
+    "lon": 134.6689,
+    "elevation": 940,
+    "total_lifts": 5,
+    "parking": "約1,000台（平日無料・土日祝1,000円）",
+    "nighter": "なし",
+    "onsen": "近隣にあり（ゆとろぎ温泉）",
+    "feature": "万場スキー場と山頂で連結する神鍋エリアの中核ゲレンデ。多彩な斜度変化と最長3.1kmの滑走が魅力。",
+    "url": "https://www.okukan.com/",
+    "course_ratio": {
+      "beginner": 35,
+      "intermediate": 40,
+      "advanced": 25
+    }
+  },
+  {
+    "area": "岐阜・関西",
+    "name": "ちくさ高原スキー場",
+    "lat": 35.2589,
+    "lon": 134.3989,
+    "elevation": 1125,
+    "total_lifts": 3,
+    "parking": "約1,200台（平日無料・土日祝1,000円）",
+    "nighter": "あり（土日祝等・〜22:00頃）",
+    "onsen": "近隣にあり（エーガイヤちくさ）",
+    "feature": "人工造雪機を備え関西・岡山方面から安定して滑走可能。ファミリー向けのパノラマコースが人気。",
+    "url": "https://www.chikusakogen.com/",
+    "course_ratio": {
+      "beginner": 45,
+      "intermediate": 40,
+      "advanced": 15
+    }
+  },
+  {
+    "area": "岐阜・関西",
+    "name": "牛岳温泉スキー場",
+    "lat": 36.5789,
+    "lon": 137.0689,
+    "elevation": 670,
+    "total_lifts": 3,
+    "parking": "約1,500台（無料）",
+    "nighter": "あり（金土祝前日・〜21:00頃）",
+    "onsen": "あり（隣接・牛岳温泉健康センター）",
+    "feature": "富山市街から約40分。富山平野と立山連峰を望む絶景と、ナイター・隣接温泉が魅力。",
+    "url": "https://www.ushidake.com/",
+    "course_ratio": {
+      "beginner": 40,
+      "intermediate": 40,
+      "advanced": 20
+    }
+  },
+  {
     "area": "西日本",
     "name": "だいせんホワイトリゾート",
     "lat": 35.3917,
@@ -3758,6 +4101,24 @@
     "onsen": "あり（近隣に筋湯温泉・九重九湯）",
     "feature": "九州最大級のスキー場。充実した人工降雪機でシーズン中安定して滑走可能。",
     "url": "https://www.kujyuski.co.jp/",
+    "course_ratio": {
+      "beginner": 40,
+      "intermediate": 40,
+      "advanced": 20
+    }
+  },
+  {
+    "area": "西日本",
+    "name": "ひるぜんベアバレースキー場",
+    "lat": 35.2989,
+    "lon": 133.6689,
+    "elevation": 780,
+    "total_lifts": 2,
+    "parking": "約1,000台（平日無料・土日祝有料）",
+    "nighter": "あり（金土祝前日・〜22:00頃）",
+    "onsen": "近隣にあり（蒜山やつか温泉快湯館）",
+    "feature": "米子道・蒜山ICから約5分の抜群のアクセス。ナイター営業やキッズパークも充実した岡山の定番。",
+    "url": "https://bearvalley.jp/",
     "course_ratio": {
       "beginner": 40,
       "intermediate": 40,
