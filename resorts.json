@@ -123,7 +123,7 @@
     "onsen": "あり（露天風呂「木林の湯」）",
     "feature": "霧氷テラスやアイスヴィレッジなど滑走以外の滞在体験も充実。",
     "url": "https://www.snowtomamu.jp/winter/ski/ski-slope/condition/",
-    "scrape_url": "https://tenki.jp/season/ski/1/1/11724/lift.html",
+    "scrape_url": "https://www.snowtomamu.jp/winter/ski/ski-slope/condition/",
     "use_js": true,
     "course_ratio": {
       "beginner": 35,
@@ -147,7 +147,7 @@
     "onsen": "あり（近隣に昆布温泉・五色温泉等）",
     "feature": "ワイドで緩やかな斜面が多く、ファミリーからパウダー派まで楽しめる。",
     "url": "https://annupuri.info/winter/",
-    "scrape_url": "https://www.niseko.ne.jp/ja/niseko-lift-status/",
+    "scrape_url": "https://www.niseko.ne.jp/ja/niseko-lift-status/#tag_annupuri",
     "use_js": true,
     "course_ratio": {
       "beginner": 30,
