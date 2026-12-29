@@ -123,7 +123,7 @@
     "onsen": "あり（露天風呂「木林の湯」）",
     "feature": "霧氷テラスやアイスヴィレッジなど滑走以外の滞在体験も充実。",
     "url": "https://www.snowtomamu.jp/winter/ski/ski-slope/condition/",
-    "scrape_url": "https://www.snowtomamu.jp/winter/ski/ski-slope/condition/",
+    "scrape_url": "https://tenki.jp/season/ski/1/1/11724/lift.html",
     "use_js": true,
     "course_ratio": {
       "beginner": 35,
