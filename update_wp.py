@@ -318,11 +318,11 @@ def fetch_page_text_fast(resort):
                     if len(sub_text) > 200:
                         log(f"  [Auto-Discover] {resort['name']} -> {sub_url}")
                         combined = f"{sub_text[:7500]} {text[:2500]}".strip()
-                        return combined[:10000], sub_url
+                        return combined[:18000], sub_url
                 except Exception as e:
                     log(f"  [Auto-Discover Error] {resort['name']} ({sub_url}): {e}")
 
-        return text[:10000], url
+        return text[:18000], url
     except Exception as e:
         log(f"Fast fetch error ({url}): {e}")
         return "", url
@@ -371,7 +371,7 @@ async def _fetch_single_url_async(context, sem, visit_url, resort_names):
                 except Exception:
                     pass
 
-            full_text = re.sub(r"\s+", " ", " ".join(texts)).strip()[:10000]
+            full_text = re.sub(r"\s+", " ", " ".join(texts)).strip()[:18000]
             log(f"  [Playwright OK] {label}: {len(full_text)} chars")
             return visit_url, full_text
         except Exception as e:
@@ -443,7 +443,7 @@ def analyze_batch_with_gemini(model_name, batch_items, allow_fallback=True):
     blocks = []
     for item in valid_items:
         total_l = item.get("total_lifts") or "不明"
-        blocks.append(f"### スキー場名: {item['name']}（総リフト数: {total_l}基）\n{item['page_text'][:7000]}")
+        blocks.append(f"### スキー場名: {item['name']}（総リフト数: {total_l}基）\n{item['page_text'][:15000]}")
     combined_text = "\n\n".join(blocks)
 
     prompt = f"""
