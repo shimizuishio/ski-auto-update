@@ -2491,7 +2491,7 @@
     "onsen": "あり（Hotel & Onsen 2307 Shigakougen・志賀パレスホテル）",
     "feature": "日本最高標高2,307mのゲレンデ。雲海と絶景の山頂パン屋が名物。",
     "url": "https://yokoteyama2307.com/",
-    "scrape_url": "https://shigakogen-ski.or.jp/lift/yokoteyama-shibutoge/",
+    "scrape_url": "https://yokoteyama2307.com/lift/",
     "map_destination": "横手山スキーセンター レストハウスあかり",
     "use_js": true,
     "course_ratio": {
